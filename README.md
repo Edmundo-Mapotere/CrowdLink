@@ -1,114 +1,131 @@
+# Apoia — Plataforma de Financiamento Colectivo
 
-# Apoia — Plataforma de Financiamento Colectivo (protótipo)
+Aplicação web PHP + MySQL do projecto **Plataforma de Financiamento Colectivo**, desenvolvida no âmbito do curso **CV5 — Técnico de Programação de Aplicações Web** (ITC).
 
-Protótipo de interfaces (telas) do projecto **Plataforma de Financiamento Colectivo**, desenvolvido no âmbito do curso **CV5 — Técnico de Programação de Aplicações Web** (ITC).
-
-Construído apenas com **HTML5, CSS3 e jQuery**, sem frameworks e sem dependências externas (o jQuery está incluído localmente na pasta `assets/vendor`).
-
----
-
-## Como abrir
-
-**Opção 1 — directo no navegador**
-
-Abra o ficheiro `index.html` com duplo clique. Tudo funciona offline.
-
-**Opção 2 — servidor local (XAMPP)**
-
-Copie/ligue a pasta para `htdocs` e abra:
-
-```
-http://localhost/Projecto/index.html
-```
+O interface mantém o design original (HTML5, CSS3 e jQuery), mas todos os dados — campanhas, doações, utilizadores, validações e prestação de contas — são lidos e gravados numa base de dados MySQL através das camadas `model`, `dao` e `controller`.
 
 ---
 
-## Telas incluídas
+## Requisitos
 
-| #  | Ficheiro                    | Tela                                                | Requisitos cobertos              |
-| -- | --------------------------- | --------------------------------------------------- | -------------------------------- |
-| 01 | `index.html`              | Página inicial (hero, destaques, categorias)       | RF11, RF19                       |
-| 02 | `explorar.html`           | Explorar campanhas (pesquisa, filtros, ordenação) | RF11                             |
-| 03 | `campanha.html`           | Detalhe da campanha + doação                      | RF3, RF9, RF12, RF15, RF19, RF20 |
-| 04 | `entrar.html`             | Autenticação                                      | RF8                              |
-| 05 | `registo.html`            | Registo de criadores e apoiadores                   | RF1                              |
-| 06 | `painel.html`             | Painel do criador (indicadores e campanhas)         | RF7, RF19                        |
-| 07 | `nova-campanha.html`      | Submissão de campanha                              | RF2, RF5, RF12, RF16             |
-| 08 | `prestacao-contas.html`   | Prestação de contas e despesas                    | RF9                              |
-| 09 | `minhas-doacoes.html`     | Histórico de doações                             | RF10, RF20                       |
-| 10 | `perfil.html`             | Perfil e segurança da conta                        | RF13                             |
-| 11 | `admin-pendentes.html`    | Fila de campanhas pendentes                         | RF6                              |
-| 12 | `admin-validar.html`      | Aprovar / rejeitar campanha                         | RF2, RF6                         |
-| 13 | `admin-utilizadores.html` | Gestão de utilizadores                             | RF14                             |
-| 14 | `admin-relatorios.html`   | Relatórios de arrecadação                        | RF18                             |
-| — | `mapa-telas.html`         | Mapa visual de todas as telas                       | Secção 6.8                     |
+- PHP 8.1 ou superior com extensões `pdo_mysql` e `mbstring`
+- MySQL 8.0 ou MariaDB 10.4 ou superior
+- Um servidor web com PHP (Apache/XAMPP, Nginx + PHP-FPM) ou o servidor embutido `php -S`
+
+---
+
+## Instalação
+
+1. **Criar a base de dados**
+
+   ```bash
+   mysql -u root -p < database/apoia.sql
+   ```
+
+   O script cria a base `apoia`, as 14 tabelas e os dados iniciais.
+
+2. **Configurar a ligação**
+
+   Edite `config/conexao.php` ou use variáveis de ambiente:
+
+   | Variável  | Valor por omissão |
+   | --------- | ----------------- |
+   | `DB_HOST` | `localhost`       |
+   | `DB_PORT` | `3306`            |
+   | `DB_NAME` | `apoia`           |
+   | `DB_USER` | `root`            |
+   | `DB_PASS` | *(vazio)*         |
+
+3. **Arrancar a aplicação**
+
+   Com XAMPP/Apache, coloque a pasta em `htdocs` e abra:
+
+   ```
+   http://localhost/CrowdLink/views/publico/index.php
+   ```
+
+   Ou com o servidor embutido do PHP, a partir da pasta do projecto:
+
+   ```bash
+   php -S localhost:8000
+   ```
+
+   e abra `http://localhost:8000/views/publico/index.php`.
+
+4. **Permissões de upload**
+
+   A pasta `public/uploads/` é criada automaticamente no primeiro upload. Garanta que o utilizador do servidor web tem permissão de escrita em `public/`.
+
+---
+
+## Contas iniciais
+
+| Perfil        | E-mail                | Password      |
+| ------------- | --------------------- | ------------- |
+| Administrador | `admin@apoia.mz`      | `admin123`    |
+| Criador       | `criador@apoia.mz`    | `criador123`  |
+| Criador       | `codemaputo@apoia.mz` | `criador123`  |
+| Apoiador      | `ana@apoia.mz`        | `apoiador123` |
+| Apoiador      | `carlos@apoia.mz`     | `apoiador123` |
+
+As passwords são guardadas com `password_hash()` (bcrypt).
+
+---
+
+## Funcionalidades
+
+- **Página inicial e catálogo** — campanhas aprovadas, pesquisa por texto, filtro por categoria e ordenação; valores e apoiadores calculados a partir das doações.
+- **Detalhe da campanha** — descrição, documentos, contribuições, prestação de contas e formulário de doação (mínimo 50 MT).
+- **Autenticação** — registo de criadores e apoiadores, login com sessão PHP e logout.
+- **Painel do criador** — indicadores reais, lista de campanhas com filtro por estado, encerramento de campanhas.
+- **Nova campanha** — submissão com categoria, meta, prazo, descrição e upload de documentos (PDF/JPG/PNG, máx. 10 MB). Fica pendente até validação.
+- **Prestação de contas** — registo e remoção de despesas com comprovativo, cálculo de gasto, saldo e execução.
+- **Histórico de doações** — doações do apoiador, filtro por método e recibo imprimível.
+- **Perfil** — edição de nome/e-mail, alteração de password e notificações reais.
+- **Administração** — fila de campanhas pendentes, aprovação/rejeição com motivo e notificação ao criador, gestão de utilizadores (activar, bloquear, remover) e relatórios com exportação CSV.
 
 ---
 
 ## Estrutura de pastas
 
 ```text
-Projecto/
-├── index.html               # Página inicial
-├── explorar.html            # Catálogo de campanhas
-├── campanha.html            # Detalhe + modal de doação
-├── entrar.html / registo.html
-├── painel.html              # Painel do criador
-├── nova-campanha.html
-├── prestacao-contas.html
-├── minhas-doacoes.html
-├── perfil.html
-├── admin-pendentes.html
-├── admin-validar.html
-├── admin-utilizadores.html
-├── admin-relatorios.html
-├── mapa-telas.html          # Mapa dos protótipos
-├── README.md
-└── assets/
-    ├── css/estilo.css       # Sistema de design (cores, componentes, responsivo)
-    ├── js/dados.js          # Dados fictícios (campanhas, doações, utilizadores)
-    ├── js/app.js            # Comportamento com jQuery (render, filtros, modais, validação)
-    └── vendor/jquery.min.js # jQuery 3.7.1 local
+CrowdLink/
+├── bootstrap.php             # sessão + carregamento de modelos, DAOs e controllers
+├── config/
+│   ├── Acesso.php            # controlo de acesso por perfil
+│   ├── conexao.php           # ligação PDO (Database)
+│   └── helpers.php           # escape, flash, formatação, uploads e cartões
+├── controller/               # regras de negócio e validação
+├── dao/                      # acesso à base de dados (PDO + transacções)
+├── database/
+│   └── apoia.sql             # schema completo + dados iniciais
+├── model/                    # modelos de domínio
+├── public/
+│   ├── css/estilo.css        # sistema de design
+│   ├── js/app.js             # apenas comportamento de interface (jQuery)
+│   ├── uploads/              # documentos carregados
+│   └── vendor/jquery.min.js
+└── views/
+    ├── admin/                # pendentes, validar, utilizadores, relatórios
+    ├── auth/                 # entrar, registo, sair
+    ├── layout/               # header, footer, sidebar, topbar, auth-side
+    ├── painel/               # painel, nova campanha, contas, doações, perfil, recibo
+    └── publico/              # index, explorar, campanha, mapa de telas
 ```
 
 ---
 
-## O que está funcional no protótipo
+## Segurança
 
-- Pesquisa e filtros de campanhas em tempo real (`explorar.html`).
-- Página de campanha carregada por `?id=`, com abas de descrição, actualizações, documentos e contribuições.
-- Doação com validação do montante (mínimo 50 MT), actualização imediata do valor arrecadado e da barra de progresso (RF19).
-- Login e registo com validação de campos e mensagens de erro/sucesso.
-- Submissão de campanha com validação de título, categoria, meta (mín. 50.000 MT), data futura, descrição e documentos.
-- Prestação de contas: adicionar/remover despesas, cálculo automático de gasto, saldo e execução.
-- Histórico de doações com filtro por método de pagamento e totais calculados.
-- Administração: aprovar campanha, rejeitar com motivo obrigatório, bloquear/activar/remover utilizadores.
-- Relatórios: gráfico de barras, distribuição por categoria e ranking das campanhas.
-- Layout responsivo (telemóvel, tablet, computador) e navegação lateral em ecrãs pequenos.
+- Prepared statements em todas as consultas SQL.
+- Escape de saída com `htmlspecialchars()`.
+- Passwords com `password_hash()` / `password_verify()`.
+- Sessões com cookies `HttpOnly` e `SameSite=Lax`.
+- Controlo de acesso por perfil (`Acesso::exigirTipo`).
+- Validação de tipo e tamanho dos ficheiros carregados.
+- Transacções nas operações que afectam várias tabelas (doações, validações, campanhas).
 
-> Todos os dados são fictícios e guardados apenas em memória (`assets/js/dados.js`). Nada é enviado para servidor. Na implementação final, estes pontos de leitura passam a chamadas AJAX ao back-end PHP/MySQL.
-
----
-
-## Correspondência com os requisitos não funcionais
-
-| RNF             | Como o protótipo responde                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------- |
-| Segurança      | Campos de password com tipo `password`, validação de sessão e confirmação de acções destrutivas. |
-| Confiabilidade  | Dados de demonstração isolados; acções com confirmação e mensagens de erro claras.                  |
-| Desempenho      | Sem bibliotecas externas além do jQuery; CSS único e renderização local.                              |
-| Usabilidade     | Interface consistente, mensagens de erro junto aos campos, navegação previsível.                       |
-| Disponibilidade | Ficheiros estáticos, sem dependências de rede.                                                          |
-
----
-
-## Próximos passos (implementação)
-
-1. Criar a base de dados MySQL a partir do modelo relacional.
-2. Substituir `dados.js` por pedidos AJAX (`$.get`, `$.post`) aos endpoints PHP.
-3. Implementar autenticação com sessões PHP e password hash (`password_hash`).
-4. Upload real de ficheiros com validação de tipo e tamanho.
-5. Notificações automáticas de validação e actualizações (RF17).
+> Nota: a plataforma não processa pagamentos reais. As doações são registadas internamente para fins académicos.
 
 ---
 

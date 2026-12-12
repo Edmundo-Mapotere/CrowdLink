@@ -1,0 +1,350 @@
+-- =========================================================
+-- Apoia — Plataforma de Financiamento Colectivo
+-- Base de dados MySQL (modelo relacional da ficha)
+-- Executar: mysql -u root -p < database/apoia.sql
+-- =========================================================
+
+CREATE DATABASE IF NOT EXISTS apoia
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE apoia;
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS anexo;
+DROP TABLE IF EXISTS prestacao_contas;
+DROP TABLE IF EXISTS campanha_categoria;
+DROP TABLE IF EXISTS comentario;
+DROP TABLE IF EXISTS validacao;
+DROP TABLE IF EXISTS doacao;
+DROP TABLE IF EXISTS notificacao;
+DROP TABLE IF EXISTS campanha;
+DROP TABLE IF EXISTS categoria;
+DROP TABLE IF EXISTS metodo_pagamento;
+DROP TABLE IF EXISTS apoiador;
+DROP TABLE IF EXISTS criador;
+DROP TABLE IF EXISTS administrador;
+DROP TABLE IF EXISTS utilizador;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------------------------------------------------------
+-- Utilizadores
+-- ---------------------------------------------------------
+CREATE TABLE utilizador (
+  idUtilizador INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  email VARCHAR(100) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'activo',
+  dataRegisto DATE NOT NULL,
+  PRIMARY KEY (idUtilizador),
+  UNIQUE KEY uq_utilizador_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE administrador (
+  idAdministrador INT NOT NULL,
+  PRIMARY KEY (idAdministrador),
+  CONSTRAINT fk_administrador_utilizador
+    FOREIGN KEY (idAdministrador) REFERENCES utilizador (idUtilizador)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE criador (
+  idCriador INT NOT NULL,
+  PRIMARY KEY (idCriador),
+  CONSTRAINT fk_criador_utilizador
+    FOREIGN KEY (idCriador) REFERENCES utilizador (idUtilizador)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE apoiador (
+  idApoiador INT NOT NULL,
+  PRIMARY KEY (idApoiador),
+  CONSTRAINT fk_apoiador_utilizador
+    FOREIGN KEY (idApoiador) REFERENCES utilizador (idUtilizador)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Categorias e métodos de pagamento
+-- ---------------------------------------------------------
+CREATE TABLE categoria (
+  idCategoria INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  PRIMARY KEY (idCategoria),
+  UNIQUE KEY uq_categoria_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE metodo_pagamento (
+  idMetodoPagamento INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(50) NOT NULL,
+  activo TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (idMetodoPagamento),
+  UNIQUE KEY uq_metodo_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Campanhas
+-- ---------------------------------------------------------
+CREATE TABLE campanha (
+  idCampanha INT NOT NULL AUTO_INCREMENT,
+  idCriador INT NOT NULL,
+  titulo VARCHAR(150) NOT NULL,
+  descricao TEXT NOT NULL,
+  metaFinanceira DECIMAL(12,2) NOT NULL,
+  valorArrecadado DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+  dataInicio DATE NOT NULL,
+  dataLimite DATE NOT NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'pendente',
+  PRIMARY KEY (idCampanha),
+  KEY idx_campanha_criador (idCriador),
+  KEY idx_campanha_estado (estado),
+  CONSTRAINT fk_campanha_criador
+    FOREIGN KEY (idCriador) REFERENCES criador (idCriador)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE campanha_categoria (
+  idCampanha INT NOT NULL,
+  idCategoria INT NOT NULL,
+  PRIMARY KEY (idCampanha, idCategoria),
+  KEY idx_campanha_categoria_categoria (idCategoria),
+  CONSTRAINT fk_campanha_categoria_campanha
+    FOREIGN KEY (idCampanha) REFERENCES campanha (idCampanha)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_campanha_categoria_categoria
+    FOREIGN KEY (idCategoria) REFERENCES categoria (idCategoria)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Notificações, doações, validações e comentários
+-- ---------------------------------------------------------
+CREATE TABLE notificacao (
+  idNotificacao INT NOT NULL AUTO_INCREMENT,
+  idUtilizador INT NOT NULL,
+  tipo VARCHAR(50) NOT NULL,
+  mensagem TEXT NOT NULL,
+  data DATETIME NOT NULL,
+  lida TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (idNotificacao),
+  KEY idx_notificacao_utilizador (idUtilizador),
+  CONSTRAINT fk_notificacao_utilizador
+    FOREIGN KEY (idUtilizador) REFERENCES utilizador (idUtilizador)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE doacao (
+  idDoacao INT NOT NULL AUTO_INCREMENT,
+  idApoiador INT NOT NULL,
+  idCampanha INT NOT NULL,
+  idMetodoPagamento INT NOT NULL,
+  valor DECIMAL(12,2) NOT NULL,
+  data DATETIME NOT NULL,
+  anonima TINYINT(1) NOT NULL DEFAULT 0,
+  estado VARCHAR(20) NOT NULL DEFAULT 'confirmada',
+  PRIMARY KEY (idDoacao),
+  KEY idx_doacao_apoiador (idApoiador),
+  KEY idx_doacao_campanha (idCampanha),
+  KEY idx_doacao_metodo (idMetodoPagamento),
+  CONSTRAINT fk_doacao_apoiador
+    FOREIGN KEY (idApoiador) REFERENCES apoiador (idApoiador)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_doacao_campanha
+    FOREIGN KEY (idCampanha) REFERENCES campanha (idCampanha)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_doacao_metodo
+    FOREIGN KEY (idMetodoPagamento) REFERENCES metodo_pagamento (idMetodoPagamento)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE validacao (
+  idValidacao INT NOT NULL AUTO_INCREMENT,
+  idAdministrador INT NOT NULL,
+  idCampanha INT NOT NULL,
+  data DATETIME NOT NULL,
+  decisao VARCHAR(20) NOT NULL,
+  motivoRejeicao TEXT NULL,
+  PRIMARY KEY (idValidacao),
+  KEY idx_validacao_administrador (idAdministrador),
+  KEY idx_validacao_campanha (idCampanha),
+  CONSTRAINT fk_validacao_administrador
+    FOREIGN KEY (idAdministrador) REFERENCES administrador (idAdministrador)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_validacao_campanha
+    FOREIGN KEY (idCampanha) REFERENCES campanha (idCampanha)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE comentario (
+  idComentario INT NOT NULL AUTO_INCREMENT,
+  idApoiador INT NOT NULL,
+  idCampanha INT NOT NULL,
+  texto TEXT NOT NULL,
+  data DATETIME NOT NULL,
+  PRIMARY KEY (idComentario),
+  KEY idx_comentario_apoiador (idApoiador),
+  KEY idx_comentario_campanha (idCampanha),
+  CONSTRAINT fk_comentario_apoiador
+    FOREIGN KEY (idApoiador) REFERENCES apoiador (idApoiador)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_comentario_campanha
+    FOREIGN KEY (idCampanha) REFERENCES campanha (idCampanha)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Prestação de contas e anexos
+-- ---------------------------------------------------------
+CREATE TABLE prestacao_contas (
+  idPrestacaoContas INT NOT NULL AUTO_INCREMENT,
+  idCampanha INT NOT NULL,
+  descricao TEXT NOT NULL,
+  valorUtilizado DECIMAL(12,2) NOT NULL,
+  data DATE NOT NULL,
+  PRIMARY KEY (idPrestacaoContas),
+  KEY idx_prestacao_campanha (idCampanha),
+  CONSTRAINT fk_prestacao_campanha
+    FOREIGN KEY (idCampanha) REFERENCES campanha (idCampanha)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE anexo (
+  idAnexo INT NOT NULL AUTO_INCREMENT,
+  idCampanha INT NOT NULL,
+  idPrestacaoContas INT NULL,
+  tipo VARCHAR(50) NOT NULL,
+  nomeFicheiro VARCHAR(255) NOT NULL,
+  caminho VARCHAR(255) NOT NULL,
+  dataUpload DATETIME NOT NULL,
+  PRIMARY KEY (idAnexo),
+  KEY idx_anexo_campanha (idCampanha),
+  KEY idx_anexo_prestacao (idPrestacaoContas),
+  CONSTRAINT fk_anexo_campanha
+    FOREIGN KEY (idCampanha) REFERENCES campanha (idCampanha)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_anexo_prestacao
+    FOREIGN KEY (idPrestacaoContas) REFERENCES prestacao_contas (idPrestacaoContas)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Dados de referência
+-- ---------------------------------------------------------
+INSERT INTO categoria (idCategoria, nome) VALUES
+  (1, 'Saúde'),
+  (2, 'Educação'),
+  (3, 'Água'),
+  (4, 'Emergência'),
+  (5, 'Ambiente'),
+  (6, 'Cultura'),
+  (7, 'Emprego'),
+  (8, 'Tecnologia');
+
+INSERT INTO metodo_pagamento (idMetodoPagamento, nome, activo) VALUES
+  (1, 'M-Pesa', 1),
+  (2, 'e-Mola', 1),
+  (3, 'Transferência bancária', 1),
+  (4, 'Cartão', 1);
+
+-- ---------------------------------------------------------
+-- Contas iniciais
+--   Administrador: admin@apoia.mz / admin123
+--   Criadores:      criador@apoia.mz, codemaputo@apoia.mz,
+--                   escola@apoia.mz, centro@apoia.mz / criador123
+--   Apoiadores:     ana@apoia.mz, carlos@apoia.mz,
+--                   fatima@apoia.mz / apoiador123
+-- ---------------------------------------------------------
+INSERT INTO utilizador (idUtilizador, nome, email, password, estado, dataRegisto) VALUES
+  (1, 'Administrador Apoia', 'admin@apoia.mz', '$2y$10$yIchd3N..0ha3HbUfK6ble8FJLI.G6DKxZg9QeauimjVt/ARW5q82', 'activo', '2026-10-01'),
+  (2, 'Associação Viva Saúde', 'criador@apoia.mz', '$2y$10$vwG3UhUIb0.nWRiW0XE8Uucr4iOkpxvbfM1OorUSVM/II3EJ4RU/W', 'activo', '2026-09-14'),
+  (3, 'CodeMaputo', 'codemaputo@apoia.mz', '$2y$10$vwG3UhUIb0.nWRiW0XE8Uucr4iOkpxvbfM1OorUSVM/II3EJ4RU/W', 'activo', '2026-10-03'),
+  (4, 'Ana Chissano', 'ana@apoia.mz', '$2y$10$4UE6lXWTd/JLmURy93q3R.aPOxC2D3iaufDZHDAMFri7ArR/lXTKm', 'activo', '2026-10-12'),
+  (5, 'Escola 24 de Julho', 'escola@apoia.mz', '$2y$10$vwG3UhUIb0.nWRiW0XE8Uucr4iOkpxvbfM1OorUSVM/II3EJ4RU/W', 'activo', '2026-07-20'),
+  (6, 'Carlos Macuácua', 'carlos@apoia.mz', '$2y$10$4UE6lXWTd/JLmURy93q3R.aPOxC2D3iaufDZHDAMFri7ArR/lXTKm', 'activo', '2026-10-28'),
+  (7, 'Fátima Nhaca', 'fatima@apoia.mz', '$2y$10$4UE6lXWTd/JLmURy93q3R.aPOxC2D3iaufDZHDAMFri7ArR/lXTKm', 'activo', '2026-11-05'),
+  (8, 'Centro Juvenil de Nampula', 'centro@apoia.mz', '$2y$10$vwG3UhUIb0.nWRiW0XE8Uucr4iOkpxvbfM1OorUSVM/II3EJ4RU/W', 'activo', '2026-11-22');
+
+INSERT INTO administrador (idAdministrador) VALUES (1);
+INSERT INTO criador (idCriador) VALUES (2), (3), (5), (8);
+INSERT INTO apoiador (idApoiador) VALUES (4), (6), (7);
+
+-- ---------------------------------------------------------
+-- Campanhas iniciais
+-- ---------------------------------------------------------
+INSERT INTO campanha
+  (idCampanha, idCriador, titulo, descricao, metaFinanceira, valorArrecadado, dataInicio, dataLimite, estado)
+VALUES
+  (1, 2,
+   'Clínica móvel para o distrito de Marracuene',
+   'Consultas, testes rápidos e medicação gratuita para 12 comunidades sem posto de saúde. A equipa é composta por dois enfermeiros, um técnico de laboratório e um motorista. Os fundos cobrem medicamentos essenciais, combustível, manutenção da carrinha e honorários da equipa durante três meses.',
+   850000.00, 612500.00, '2026-11-02', '2027-01-20', 'aprovada'),
+  (2, 3,
+   'Curso intensivo de programação web para jovens',
+   'Formação prática de 12 semanas em HTML, CSS, JavaScript e PHP para 30 jovens desempregados da cidade de Maputo. O valor inclui computadores, acesso à internet, formadores e material didáctico. No final, os participantes apresentam um projecto real e recebem certificado.',
+   450000.00, 210000.00, '2026-11-15', '2027-02-15', 'aprovada'),
+  (3, 5,
+   'Horta escolar da Escola 24 de Julho',
+   'Sistema de rega, sementes e formação para a horta pedagógica da escola. O projecto envolve 120 alunos e 8 professores na produção de hortícolas para a cantina escolar. Inclui a instalação de um reservatório, tubagem e formação em compostagem.',
+   95000.00, 95000.00, '2026-08-12', '2026-11-30', 'encerrada'),
+  (4, 8,
+   'Rádio comunitária de Nampula',
+   'Montagem de um estúdio e formação de 10 jovens locais em jornalismo radiofónico. O orçamento prevê equipamento de gravação, microfones, computadores, isolamento acústico e formação técnica durante seis semanas.',
+   750000.00, 0.00, '2026-12-07', '2027-02-28', 'pendente');
+
+INSERT INTO campanha_categoria (idCampanha, idCategoria) VALUES
+  (1, 1),
+  (2, 8),
+  (3, 5),
+  (4, 6);
+
+-- ---------------------------------------------------------
+-- Doações (os valores somam o arrecadado de cada campanha)
+-- ---------------------------------------------------------
+INSERT INTO doacao
+  (idDoacao, idApoiador, idCampanha, idMetodoPagamento, valor, data, anonima, estado)
+VALUES
+  (1, 4, 1, 1, 250000.00, '2026-11-10 09:15:00', 0, 'confirmada'),
+  (2, 6, 1, 2, 180000.00, '2026-11-18 14:40:00', 0, 'confirmada'),
+  (3, 7, 1, 3, 120000.00, '2026-12-02 11:05:00', 1, 'confirmada'),
+  (4, 4, 1, 1,  62500.00, '2026-12-06 18:22:00', 0, 'confirmada'),
+  (5, 6, 2, 1, 100000.00, '2026-11-20 10:30:00', 0, 'confirmada'),
+  (6, 7, 2, 4,  60000.00, '2026-12-01 16:10:00', 0, 'confirmada'),
+  (7, 4, 2, 2,  50000.00, '2026-12-05 08:50:00', 0, 'confirmada'),
+  (8, 4, 3, 1,  50000.00, '2026-08-20 12:00:00', 0, 'confirmada'),
+  (9, 6, 3, 3,  45000.00, '2026-09-10 15:35:00', 0, 'confirmada');
+
+-- ---------------------------------------------------------
+-- Validações
+-- ---------------------------------------------------------
+INSERT INTO validacao
+  (idValidacao, idAdministrador, idCampanha, data, decisao, motivoRejeicao)
+VALUES
+  (1, 1, 1, '2026-11-03 09:00:00', 'aprovada', NULL),
+  (2, 1, 2, '2026-11-16 10:30:00', 'aprovada', NULL),
+  (3, 1, 3, '2026-08-13 14:15:00', 'aprovada', NULL);
+
+-- ---------------------------------------------------------
+-- Prestação de contas
+-- ---------------------------------------------------------
+INSERT INTO prestacao_contas
+  (idPrestacaoContas, idCampanha, descricao, valorUtilizado, data)
+VALUES
+  (1, 1, 'Compra de medicamentos essenciais', 180000.00, '2026-11-25'),
+  (2, 1, 'Combustível e manutenção da carrinha', 64000.00, '2026-12-01'),
+  (3, 1, 'Honorários de enfermeiros (2 meses)', 120000.00, '2026-12-05'),
+  (4, 2, 'Licenças e equipamento informático', 75000.00, '2026-12-01'),
+  (5, 3, 'Sistema de rega e sementes', 60000.00, '2026-09-15'),
+  (6, 3, 'Formação de alunos e professores', 35000.00, '2026-10-20');
+
+-- ---------------------------------------------------------
+-- Notificações iniciais
+-- ---------------------------------------------------------
+INSERT INTO notificacao
+  (idNotificacao, idUtilizador, tipo, mensagem, data, lida)
+VALUES
+  (1, 2, 'validacao', 'A campanha "Clínica móvel para o distrito de Marracuene" foi aprovada.', '2026-11-03 09:00:00', 1),
+  (2, 3, 'validacao', 'A campanha "Curso intensivo de programação web para jovens" foi aprovada.', '2026-11-16 10:30:00', 0),
+  (3, 5, 'validacao', 'A campanha "Horta escolar da Escola 24 de Julho" foi aprovada.', '2026-08-13 14:15:00', 1);
