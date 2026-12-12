@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apoia — Plataforma de Financiamento Colectivo</title>
+<meta name="description" content="Plataforma de financiamento colectivo para projectos, iniciativas e causas em Moçambique.">
+<link rel="stylesheet" href="../public/css/estilo.css">
+</head>
+<body data-page="inicio">
+
+<!-- ================= Cabeçalho ================= -->
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">A</span>
+      <span>Apoia<small>Financiamento Colectivo</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Abrir menu">
+      <svg class="icon"><use href="#i-menu"></use></svg>
+    </button>
+    <nav class="site-nav">
+      <a href="explorar.html">Explorar campanhas</a>
+      <a href="index.html#como-funciona">Como funciona</a>
+      <a href="nova-campanha.html">Criar campanha</a>
+      <a href="admin-pendentes.html">Administração</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-outline" href="entrar.html">Entrar</a>
+      <a class="btn btn-primary" href="registo.html">Criar conta</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= Hero ================= -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Plataforma de financiamento colectivo</span>
+        <h1 class="mt-16">Transforme boas ideias em projectos que acontecem.</h1>
+        <p class="lead">Publique a sua campanha, mostre que é séria e receba contribuições de apoiadores em todo o país. Acompanhe o valor arrecadado em tempo real e preste contas de cada metical.</p>
+
+        <form class="hero-busca flex gap-8 mt-24" style="max-width:520px">
+          <input class="input" type="search" placeholder="Procurar campanhas por tema, causa ou organização" aria-label="Pesquisar campanhas">
+          <button class="btn btn-accent" type="submit">Procurar</button>
+        </form>
+
+        <div class="hero-stats">
+          <div><b data-total-arrecadado>0 MT</b><span>arrecadados no protótipo</span></div>
+          <div><b data-total-campanhas>0</b><span>campanhas activas</span></div>
+          <div><b data-total-apoiadores>0</b><span>apoiadores registados</span></div>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div id="hero-campanha"><!-- preenchido por jQuery --></div>
+        <a class="btn btn-primary btn-block mt-16" href="explorar.html">Ver todas as campanhas</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Destaques ================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Em destaque</span>
+        <h2>Campanhas que precisam de apoio agora</h2>
+        <p>Campanhas validadas pela equipa de administração e com prestação de contas pública.</p>
+      </div>
+      <a class="btn btn-outline" href="explorar.html">Ver todas</a>
+    </div>
+    <div class="campaign-grid" id="grelha-destaques"></div>
+  </div>
+</section>
+
+<!-- ================= Categorias ================= -->
+<section class="section-tight" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Explorar por tema</span>
+        <h2>Escolha a causa que quer apoiar</h2>
+      </div>
+    </div>
+    <div class="chip-row">
+      <a class="chip" href="explorar.html?cat=saude">Saúde</a>
+      <a class="chip" href="explorar.html?cat=educacao">Educação</a>
+      <a class="chip" href="explorar.html?cat=agua">Água</a>
+      <a class="chip" href="explorar.html?cat=emergencia">Emergência</a>
+      <a class="chip" href="explorar.html?cat=ambiente">Ambiente</a>
+      <a class="chip" href="explorar.html?cat=cultura">Cultura</a>
+      <a class="chip" href="explorar.html?cat=emprego">Emprego</a>
+      <a class="chip" href="explorar.html?cat=tecnologia">Tecnologia</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Recentes ================= -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Novas campanhas</span>
+        <h2>Começaram há pouco tempo</h2>
+      </div>
+    </div>
+    <div class="campaign-grid" id="grelha-recentes"></div>
+  </div>
+</section>
+
+<!-- ================= Como funciona ================= -->
+<section class="section" id="como-funciona" style="background:#fff;border-top:1px solid var(--line)">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Como funciona</span>
+        <h2>Três passos para financiar a sua causa</h2>
+        <p>O fluxo do sistema garante que nenhuma campanha é publicada sem validação prévia.</p>
+      </div>
+    </div>
+    <div class="grid grid-3">
+      <div class="card card-pad">
+        <span class="stat-icon" style="position:static;margin-bottom:14px"><svg class="icon"><use href="#i-edit"></use></svg></span>
+        <h3>1. Crie a campanha</h3>
+        <p class="text-muted text-sm mb-0">Indique o título, a categoria, a meta financeira, a data limite e carregue os documentos de suporte.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="stat-icon amber" style="position:static;margin-bottom:14px"><svg class="icon"><use href="#i-shield"></use></svg></span>
+        <h3>2. Aguarde a validação</h3>
+        <p class="text-muted text-sm mb-0">O administrador analisa a campanha e aprova ou rejeita com justificação. O criador é notificado.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="stat-icon blue" style="position:static;margin-bottom:14px"><svg class="icon"><use href="#i-heart"></use></svg></span>
+        <h3>3. Receba apoio</h3>
+        <p class="text-muted text-sm mb-0">Os apoiadores contribuem, o valor arrecadado actualiza em tempo real e as contas ficam públicas.</p>
+      </div>
+    </div>
+
+    <div class="card card-dark card-pad mt-32">
+      <div class="flex-between gap-24 flex-wrap">
+        <div style="max-width:34rem">
+          <h3>Tem um projecto à espera de arrancar?</h3>
+          <p class="mb-0">Crie a sua campanha em poucos minutos. A validação prévia protege criadores e apoiadores.</p>
+        </div>
+        <a class="btn btn-accent btn-lg" href="nova-campanha.html">Criar campanha</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= Rodapé ================= -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><span class="brand-mark">A</span> Apoia</div>
+        <p style="color:#9ec9c3;font-size:.88rem;max-width:22rem">Plataforma de financiamento colectivo desenvolvida como projecto integrado do curso CV5 — Técnico de Programação de Aplicações Web.</p>
+      </div>
+      <div>
+        <h4>Plataforma</h4>
+        <a href="explorar.html">Explorar campanhas</a>
+        <a href="nova-campanha.html">Criar campanha</a>
+        <a href="registo.html">Criar conta</a>
+      </div>
+      <div>
+        <h4>Apoiador</h4>
+        <a href="minhas-doacoes.html">As minhas doações</a>
+        <a href="entrar.html">Entrar</a>
+        <a href="perfil.html">Perfil</a>
+      </div>
+      <div>
+        <h4>Administração</h4>
+        <a href="admin-pendentes.html">Campanhas pendentes</a>
+        <a href="admin-utilizadores.html">Utilizadores</a>
+        <a href="admin-relatorios.html">Relatórios</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Apoia — Protótipo académico. Todos os dados são fictícios.</span>
+      <span>Maputo, Moçambique</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../public/vendor/jquery.min.js"></script>
+<script src="../public/js/dados.js"></script>
+<script src="../public/js/app.js"></script>
+</body>
+</html>

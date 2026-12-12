@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar conta — Apoia</title>
+<link rel="stylesheet" href="../public/css/estilo.css">
+</head>
+<body data-page="registo">
+
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a class="brand" href="index.html" style="color:#fff">
+      <span class="brand-mark" style="background:rgba(255,255,255,.16);box-shadow:none">A</span>
+      <span>Apoia<small style="color:#a7ded8">Financiamento Colectivo</small></span>
+    </a>
+
+    <div>
+      <h2>Junte-se a quem transforma ideias em resultados.</h2>
+      <p>Escolha o tipo de conta: criador, para publicar campanhas, ou apoiador, para contribuir e acompanhar causas.</p>
+    </div>
+
+    <div class="auth-quote">
+      “A validação das campanhas antes da publicação foi o que me fez confiar na plataforma.”
+      <b>Ana Chissano — apoiadora</b>
+    </div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <a class="btn btn-ghost btn-sm" href="index.html" style="padding-left:0">
+        <svg class="icon"><use href="#i-arrow-left"></use></svg> Voltar ao site
+      </a>
+
+      <h1 class="mt-16">Criar conta</h1>
+      <p class="text-muted">Leva menos de dois minutos.</p>
+
+      <form id="form-registo" novalidate>
+        <div class="field">
+          <label for="reg-nome">Nome completo ou organização <span class="req">*</span></label>
+          <input class="input" id="reg-nome" type="text" placeholder="Ex.: Associação Viva Saúde">
+          <div class="field-error">Indique o nome completo.</div>
+          <div class="field-ok">Nome válido.</div>
+        </div>
+
+        <div class="field">
+          <label for="reg-email">E-mail <span class="req">*</span></label>
+          <input class="input" id="reg-email" type="email" placeholder="nome@exemplo.mz" autocomplete="email">
+          <div class="field-error">Indique um e-mail válido.</div>
+          <div class="field-ok">E-mail válido.</div>
+        </div>
+
+        <div class="field">
+          <label for="reg-tipo">Tipo de conta <span class="req">*</span></label>
+          <select class="select" id="reg-tipo">
+            <option value="">Selecione…</option>
+            <option value="apoiador">Apoiador — quero contribuir</option>
+            <option value="criador">Criador — quero publicar campanhas</option>
+          </select>
+          <div class="field-error">Escolha o tipo de conta.</div>
+        </div>
+
+        <div class="field">
+          <label for="reg-pass">Password <span class="req">*</span></label>
+          <input class="input" id="reg-pass" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+          <div class="field-error">Use pelo menos 6 caracteres.</div>
+          <div class="field-ok">Password válida.</div>
+        </div>
+
+        <label class="check mt-8 mb-16">
+          <input type="checkbox" id="reg-termos">
+          <span>Aceito os termos de utilização e a política de privacidade da plataforma.</span>
+        </label>
+
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Criar conta</button>
+      </form>
+
+      <p class="auth-alt">Já tem conta? <a href="entrar.html">Entrar</a></p>
+    </div>
+  </main>
+</div>
+
+<script src="../public/vendor/jquery.min.js"></script>
+<script src="../public/js/dados.js"></script>
+<script src="../public/js/app.js"></script>
+</body>
+</html>

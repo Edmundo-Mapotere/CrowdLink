@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validar campanha — Apoia</title>
+<link rel="stylesheet" href="../public/css/estilo.css">
+</head>
+<body data-page="admin-validar">
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">A</span>
+      <span>Apoia<small>Administração</small></span>
+    </a>
+
+    <div class="side-label">Administração</div>
+    <a class="side-link is-active" href="admin-pendentes.html"><svg class="icon"><use href="#i-shield"></use></svg> Campanhas pendentes <span class="badge badge-warning">3</span></a>
+    <a class="side-link" href="admin-utilizadores.html"><svg class="icon"><use href="#i-users"></use></svg> Utilizadores</a>
+    <a class="side-link" href="admin-relatorios.html"><svg class="icon"><use href="#i-target"></use></svg> Relatórios</a>
+
+    <div class="side-label">Plataforma</div>
+    <a class="side-link" href="explorar.html"><svg class="icon"><use href="#i-compass"></use></svg> Explorar campanhas</a>
+    <a class="side-link" href="painel.html"><svg class="icon"><use href="#i-chart"></use></svg> Painel do criador</a>
+
+    <div class="side-foot">
+      <div class="side-user">
+        <span class="avatar amber" data-sessao-iniciais>EM</span>
+        <div><b data-sessao-nome>—</b><span data-sessao-perfil>—</span></div>
+      </div>
+      <a class="side-link" href="entrar.html"><svg class="icon"><use href="#i-logout"></use></svg> Terminar sessão</a>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn" type="button" data-sidebar-toggle aria-label="Abrir menu">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+      <div class="crumbs">
+        <a href="admin-pendentes.html">Campanhas pendentes</a> / <b>Análise</b>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge badge-warning"><span class="dot"></span>Pendente de validação</span>
+        <span class="avatar sm amber" data-sessao-iniciais>EM</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>Análise da campanha</h1>
+          <p>Verifique a informação e os documentos antes de tomar uma decisão.</p>
+        </div>
+        <a class="btn btn-outline" href="admin-pendentes.html">
+          <svg class="icon"><use href="#i-arrow-left"></use></svg> Voltar à fila
+        </a>
+      </div>
+
+      <div class="alert alert-info">
+        <svg class="icon"><use href="#i-shield"></use></svg>
+        <div>
+          <b>Checklist de validação</b>
+          Criador identificado · Meta e prazo coerentes · Orçamento detalhado · Documentos legíveis · Causa permitida pelos termos.
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:1.7fr .8fr;align-items:start">
+        <!-- ---------- Informação ---------- -->
+        <div class="grid">
+          <div class="card">
+            <div class="campaign-thumb thumb-3" style="height:200px;border-radius:16px 16px 0 0">
+              <span class="badge badge-glass" id="v-categoria">—</span>
+            </div>
+            <div class="card-body">
+              <h2 style="font-size:1.5rem" id="v-titulo">—</h2>
+              <p class="text-muted" id="v-resumo">—</p>
+
+              <div class="grid grid-3 mt-16">
+                <div>
+                  <div class="text-xs text-muted strong" style="text-transform:uppercase;letter-spacing:.06em">Meta financeira</div>
+                  <div class="strong" id="v-meta">—</div>
+                </div>
+                <div>
+                  <div class="text-xs text-muted strong" style="text-transform:uppercase;letter-spacing:.06em">Data limite</div>
+                  <div class="strong" id="v-prazo">—</div>
+                </div>
+                <div>
+                  <div class="text-xs text-muted strong" style="text-transform:uppercase;letter-spacing:.06em">Submetida em</div>
+                  <div class="strong" id="v-submetida">—</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Descrição apresentada</h3></div>
+            <div class="card-body">
+              <p class="text-sm" style="color:var(--ink-2)">O criador descreve o problema, o plano de execução e a aplicação dos fundos. Neste protótipo o texto completo seria apresentado aqui, tal como foi submetido, sem alterações.</p>
+              <p class="text-sm" style="color:var(--ink-2)">Orçamento previsto: equipamento, recursos humanos, transporte e comunicação. O criador compromete-se a publicar a prestação de contas até 30 dias após o encerramento.</p>
+              <div class="flex gap-8 flex-wrap mt-8">
+                <span class="badge badge-primary">Orçamento anexado</span>
+                <span class="badge badge-primary">Plano de actividades</span>
+                <span class="badge badge-success">Criador identificado</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Documentos de suporte</h3>
+              <span class="text-sm text-muted">Analisados pela administração</span>
+            </div>
+            <div class="card-body" id="v-documentos"></div>
+          </div>
+        </div>
+
+        <!-- ---------- Decisão ---------- -->
+        <aside class="grid">
+          <div class="card card-pad">
+            <h4>Dados do criador</h4>
+            <div class="creator-row mt-16">
+              <span class="avatar lg" id="v-iniciais">—</span>
+              <div>
+                <b id="v-criador">—</b>
+                <div class="text-sm text-muted" id="v-email">—</div>
+              </div>
+            </div>
+            <hr>
+            <div class="flex-between text-sm mb-8"><span class="text-muted">Província</span><b id="v-provincia">—</b></div>
+            <div class="flex-between text-sm mb-8"><span class="text-muted">Perfil</span><b>Criador</b></div>
+            <div class="flex-between text-sm mb-8"><span class="text-muted">Registo</span><b>09/12/2026</b></div>
+            <div class="flex-between text-sm"><span class="text-muted">Estado</span><span id="v-estado"></span></div>
+          </div>
+
+          <div class="card card-pad" id="acoes-validacao">
+            <h4>Decisão</h4>
+            <p class="text-sm text-muted">A aprovação publica a campanha imediatamente. A rejeição exige justificação e notifica o criador.</p>
+
+            <button class="btn btn-success btn-block" id="btn-aprovar" type="button">
+              <svg class="icon"><use href="#i-check"></use></svg> Aprovar e publicar
+            </button>
+            <button class="btn btn-outline btn-block mt-8" type="button" data-modal-open="#modal-rejeitar">
+              <svg class="icon"><use href="#i-x"></use></svg> Rejeitar campanha
+            </button>
+
+            <hr>
+            <label class="check">
+              <input type="checkbox" checked>
+              <span>Notificar o criador por e-mail e no painel.</span>
+            </label>
+          </div>
+
+          <div class="alert alert-success hide" id="resultado-validacao">
+            <svg class="icon"><use href="#i-check"></use></svg>
+            <div>
+              <b>Decisão registada</b>
+              O criador foi notificado e a campanha foi actualizada. Pode consultar o histórico em <a href="admin-relatorios.html">Relatórios</a>.
+            </div>
+          </div>
+
+          <div class="card card-soft card-pad">
+            <div class="attention">
+              <svg class="icon icon-lg" style="color:var(--primary)"><use href="#i-alert"></use></svg>
+              <div>
+                <b>Regra do sistema</b>
+                <p class="text-sm mb-0">Nenhuma campanha é publicada sem validação prévia do administrador (RF6).</p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Modal: rejeitar -->
+<div class="modal-backdrop" id="modal-rejeitar">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>Rejeitar campanha</h3>
+        <p class="text-sm text-muted mb-0">O motivo é enviado ao criador e fica registado.</p>
+      </div>
+      <button class="modal-close" type="button" data-modal-close aria-label="Fechar">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <form id="form-rejeitar">
+      <div class="modal-body">
+        <div class="field">
+          <label for="motivo-rejeicao">Motivo da rejeição <span class="req">*</span></label>
+          <textarea class="textarea" id="motivo-rejeicao" placeholder="Ex.: O orçamento não discrimina os custos de formadores e equipamento."></textarea>
+          <div class="hint">Mínimo 15 caracteres. Seja específico para que o criador possa corrigir.</div>
+          <div class="field-error">Indique o motivo da rejeição da campanha (mínimo 15 caracteres).</div>
+        </div>
+        <label class="check">
+          <input type="checkbox" checked>
+          <span>Notificar o criador com o motivo indicado.</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" type="button" data-modal-close>Cancelar</button>
+        <button class="btn btn-danger" type="submit">Confirmar rejeição</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="../public/vendor/jquery.min.js"></script>
+<script src="../public/js/dados.js"></script>
+<script src="../public/js/app.js"></script>
+</body>
+</html>

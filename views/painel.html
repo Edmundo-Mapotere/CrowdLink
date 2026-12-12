@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do criador — Apoia</title>
+<link rel="stylesheet" href="../public/css/estilo.css">
+</head>
+<body data-page="painel">
+
+<div class="app-shell">
+  <!-- ================= Barra lateral ================= -->
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">A</span>
+      <span>Apoia<small>Painel do criador</small></span>
+    </a>
+
+    <div class="side-label">Principal</div>
+    <a class="side-link is-active" href="painel.html"><svg class="icon"><use href="#i-chart"></use></svg> Painel</a>
+    <a class="side-link" href="explorar.html"><svg class="icon"><use href="#i-compass"></use></svg> Explorar campanhas</a>
+    <a class="side-link" href="minhas-doacoes.html"><svg class="icon"><use href="#i-wallet"></use></svg> As minhas doações</a>
+
+    <div class="side-label">Criador</div>
+    <a class="side-link" href="nova-campanha.html"><svg class="icon"><use href="#i-plus"></use></svg> Nova campanha</a>
+    <a class="side-link" href="prestacao-contas.html"><svg class="icon"><use href="#i-file"></use></svg> Prestação de contas</a>
+
+    <div class="side-label">Administração</div>
+    <a class="side-link" href="admin-pendentes.html"><svg class="icon"><use href="#i-shield"></use></svg> Campanhas pendentes <span class="badge badge-warning">3</span></a>
+    <a class="side-link" href="admin-utilizadores.html"><svg class="icon"><use href="#i-users"></use></svg> Utilizadores</a>
+    <a class="side-link" href="admin-relatorios.html"><svg class="icon"><use href="#i-target"></use></svg> Relatórios</a>
+
+    <div class="side-foot">
+      <div class="side-user">
+        <span class="avatar" data-sessao-iniciais>EM</span>
+        <div>
+          <b data-sessao-nome>—</b>
+          <span data-sessao-perfil>—</span>
+        </div>
+      </div>
+      <a class="side-link" href="entrar.html"><svg class="icon"><use href="#i-logout"></use></svg> Terminar sessão</a>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop"></div>
+
+  <!-- ================= Conteúdo ================= -->
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-btn" type="button" data-sidebar-toggle aria-label="Abrir menu">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+      <div class="crumbs">Painel / <b>Visão geral</b></div>
+      <div class="topbar-actions">
+        <button class="icon-btn" type="button" aria-label="Notificações">
+          <svg class="icon"><use href="#i-bell"></use></svg><span class="ping"></span>
+        </button>
+        <span class="avatar sm" data-sessao-iniciais>EM</span>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-head">
+        <div>
+          <h1>Olá, <span data-sessao-nome>—</span></h1>
+          <p>Acompanhe o desempenho das suas campanhas e o valor arrecadado.</p>
+        </div>
+        <a class="btn btn-primary" href="nova-campanha.html">
+          <svg class="icon"><use href="#i-plus"></use></svg> Nova campanha
+        </a>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <div class="stat-label">Total arrecadado</div>
+          <div class="stat-value" id="stat-arrecadado">0 MT</div>
+          <div class="stat-note">Todas as campanhas</div>
+          <span class="stat-icon"><svg class="icon"><use href="#i-wallet"></use></svg></span>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Campanhas</div>
+          <div class="stat-value" id="stat-campanhas">0</div>
+          <div class="stat-note">Criadas por si</div>
+          <span class="stat-icon blue"><svg class="icon"><use href="#i-file"></use></svg></span>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Activas</div>
+          <div class="stat-value" id="stat-ativas">0</div>
+          <div class="stat-note">A receber doações</div>
+          <span class="stat-icon amber"><svg class="icon"><use href="#i-target"></use></svg></span>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Apoiadores</div>
+          <div class="stat-value" id="stat-apoiadores">0</div>
+          <div class="stat-note">Contribuições únicas</div>
+          <span class="stat-icon rose"><svg class="icon"><use href="#i-users"></use></svg></span>
+        </div>
+      </div>
+
+      <div class="card mt-24">
+        <div class="card-head">
+          <div>
+            <h3>As minhas campanhas</h3>
+            <p class="text-sm text-muted mb-0">Estado actual, progresso e acções rápidas.</p>
+          </div>
+          <a class="btn btn-sm btn-outline" href="explorar.html">Ver catálogo público</a>
+        </div>
+
+        <div class="card-body" style="padding-bottom:0">
+          <div class="tabs" style="margin-bottom:0">
+            <button class="tab is-active" type="button" data-filtro="todas">Todas</button>
+            <button class="tab" type="button" data-filtro="aprovada">Aprovadas</button>
+            <button class="tab" type="button" data-filtro="pendente">Pendentes</button>
+            <button class="tab" type="button" data-filtro="rejeitada">Rejeitadas</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Campanha</th>
+                <th>Estado</th>
+                <th style="min-width:180px">Progresso</th>
+                <th>Apoiadores</th>
+                <th class="text-right">Acções</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-minhas"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mt-24">
+        <div class="card card-soft card-pad">
+          <div class="attention">
+            <svg class="icon icon-lg" style="color:var(--primary)"><use href="#i-shield"></use></svg>
+            <div>
+              <b>Validação antes da publicação</b>
+              <p class="text-sm mb-0">Campanhas submetidas ficam pendentes até aprovação do administrador. Receberá uma notificação com o resultado.</p>
+            </div>
+          </div>
+        </div>
+        <div class="card card-dark card-pad">
+          <h4>Dica para arrecadar mais</h4>
+          <p class="text-sm mb-0">Campanhas com fotos reais, orçamento detalhado e actualizações regulares têm maior taxa de conclusão.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="../public/vendor/jquery.min.js"></script>
+<script src="../public/js/dados.js"></script>
+<script src="../public/js/app.js"></script>
+</body>
+</html>

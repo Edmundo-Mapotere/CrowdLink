@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detalhe da campanha — Apoia</title>
+<link rel="stylesheet" href="../public/css/estilo.css">
+</head>
+<body data-page="campanha">
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">A</span>
+      <span>Apoia<small>Financiamento Colectivo</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Abrir menu">
+      <svg class="icon"><use href="#i-menu"></use></svg>
+    </button>
+    <nav class="site-nav">
+      <a href="explorar.html">Explorar campanhas</a>
+      <a href="index.html#como-funciona">Como funciona</a>
+      <a href="nova-campanha.html">Criar campanha</a>
+      <a href="admin-pendentes.html">Administração</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-outline" href="entrar.html">Entrar</a>
+      <a class="btn btn-primary" href="registo.html">Criar conta</a>
+    </div>
+  </div>
+</header>
+
+<main class="page" style="max-width:1180px;margin:0 auto">
+  <p class="crumbs text-sm text-muted mt-8">
+    <a href="index.html">Início</a> / <a href="explorar.html">Campanhas</a> / <span id="c-categoria"></span>
+  </p>
+
+  <div class="detail-grid mt-16">
+    <!-- ---------- Coluna principal ---------- -->
+    <div>
+      <div class="detail-cover" id="c-capa">
+        <div class="cover-tags">
+          <span class="badge badge-glass" id="c-badge-categoria">Campanha validada</span>
+        </div>
+      </div>
+
+      <div class="mt-24">
+        <h1 id="c-titulo" style="font-size:2rem">—</h1>
+        <p class="text-muted" id="c-resumo">—</p>
+
+        <div class="flex-between gap-16 flex-wrap mt-16">
+          <div class="creator-row">
+            <span class="avatar lg" id="c-criador-iniciais">—</span>
+            <div>
+              <b id="c-criador">—</b>
+              <div class="text-sm text-muted" id="c-criador-meta">—</div>
+            </div>
+            <span class="badge badge-primary">Criador verificado</span>
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="icon"><use href="#i-send"></use></svg> Partilhar
+            </button>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="icon"><use href="#i-heart"></use></svg> Seguir
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs mt-24">
+        <button class="tab is-active" type="button" data-tab="descricao">Descrição</button>
+        <button class="tab" type="button" data-tab="atualizacoes">Actualizações</button>
+        <button class="tab" type="button" data-tab="documentos">Documentos</button>
+        <button class="tab" type="button" data-tab="contribuicoes">Contribuições</button>
+      </div>
+
+      <div class="tab-panel is-active" data-panel="descricao">
+        <div id="c-descricao" class="text-sm" style="color:var(--ink-2)"></div>
+
+        <div class="card card-soft card-pad mt-24">
+          <div class="attention">
+            <svg class="icon icon-lg" style="color:var(--primary)"><use href="#i-shield"></use></svg>
+            <div>
+              <b>Campanha validada pela administração</b>
+              <p class="text-sm mb-0">Os documentos de suporte foram analisados antes da publicação. A prestação de contas fica disponível a todos os apoiadores.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" data-panel="atualizacoes">
+        <h3>Actualizações da campanha</h3>
+        <div id="c-atualizacoes"></div>
+      </div>
+
+      <div class="tab-panel" data-panel="documentos">
+        <h3>Documentos de suporte</h3>
+        <p class="text-sm text-muted">Ficheiros carregados pelo criador e verificados pela administração.</p>
+        <div id="c-documentos"></div>
+      </div>
+
+      <div class="tab-panel" data-panel="contribuicoes">
+        <h3>Contribuições recentes</h3>
+        <div class="donor-list" id="c-contribuicoes"></div>
+      </div>
+    </div>
+
+    <!-- ---------- Coluna lateral ---------- -->
+    <aside class="donate-card">
+      <div class="card card-pad">
+        <div class="progress-row">
+          <span><b id="c-arrecadado">0 MT</b></span>
+          <b id="c-percent">0%</b>
+        </div>
+        <div class="progress"><span id="c-barra" style="width:0"></span></div>
+        <p class="text-sm text-muted mt-8 mb-0">arrecadados de <b id="c-meta">0 MT</b> · faltam <b id="c-falta">0 MT</b></p>
+
+        <div class="flex gap-24 mt-16 text-sm">
+          <div><b id="c-apoiadores">0</b><div class="text-muted">apoiadores</div></div>
+          <div><b id="c-prazo">—</b><div class="text-muted" id="c-prazo-data">—</div></div>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block mt-24" type="button" data-modal-open="#modal-doar">
+          Contribuir agora
+        </button>
+        <button class="btn btn-outline btn-block mt-8" type="button">
+          <svg class="icon"><use href="#i-send"></use></svg> Partilhar campanha
+        </button>
+
+        <hr>
+        <div class="flex gap-8 text-sm text-muted">
+          <svg class="icon"><use href="#i-lock"></use></svg>
+          <span>Doação registada internamente. Este protótipo não processa pagamentos reais.</span>
+        </div>
+      </div>
+
+      <div class="card card-pad mt-16">
+        <h4 class="mb-8">Métodos aceites</h4>
+        <div class="flex gap-8 flex-wrap">
+          <span class="badge badge-dark">M-Pesa</span>
+          <span class="badge badge-dark">e-Mola</span>
+          <span class="badge badge-dark">Transferência</span>
+          <span class="badge badge-dark">Cartão</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="section-tight">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Também precisa de apoio</span>
+        <h2>Campanhas relacionadas</h2>
+      </div>
+      <a class="btn btn-outline" href="explorar.html">Ver todas</a>
+    </div>
+    <div class="campaign-grid" id="grelha-relacionadas"></div>
+  </section>
+</main>
+
+<!-- ================= Modal de doação ================= -->
+<div class="modal-backdrop" id="modal-doar">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>Contribuir para esta campanha</h3>
+        <p class="text-sm text-muted mb-0">Escolha um valor ou indique outro montante.</p>
+      </div>
+      <button class="modal-close" type="button" data-modal-close aria-label="Fechar">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+    <form id="form-doar">
+      <div class="modal-body">
+        <div class="donate-amounts" id="doar-montantes"></div>
+
+        <div class="field">
+          <label for="doar-valor">Montante (MT) <span class="req">*</span></label>
+          <div class="input-group">
+            <input class="input" id="doar-valor" type="number" min="50" step="50" placeholder="500">
+            <span class="addon">MT</span>
+          </div>
+          <div class="field-error" id="doar-erro">O montante indicado é inválido. Corrija o valor.</div>
+        </div>
+
+        <div class="field">
+          <label for="doar-metodo">Método de pagamento</label>
+          <select class="select" id="doar-metodo">
+            <option>M-Pesa</option>
+            <option>e-Mola</option>
+            <option>Transferência bancária</option>
+            <option>Cartão</option>
+          </select>
+        </div>
+
+        <label class="check mt-8">
+          <input type="checkbox" id="doar-anonima">
+          <span>Quero que a minha doação apareça como anónima.</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" type="button" data-modal-close>Cancelar</button>
+        <button class="btn btn-primary" type="submit">Confirmar doação</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom" style="margin-top:0;border-top:0">
+      <span>© 2026 Apoia — Protótipo académico. Todos os dados são fictícios.</span>
+      <span><a href="index.html" style="display:inline;color:#9ec9c3">Voltar ao início</a></span>
+    </div>
+  </div>
+</footer>
+
+<script src="../public/vendor/jquery.min.js"></script>
+<script src="../public/js/dados.js"></script>
+<script src="../public/js/app.js"></script>
+</body>
+</html>
