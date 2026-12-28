@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova campanha — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="nova-campanha" data-perfil="criador" data-activo="nova" data-crumbs='Painel / <b>Nova campanha</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Nova campanha</h1>
+      <p>Preencha os dados. A campanha fica pendente até ser validada pelo administrador.</p>
+    </div>
+    <a class="btn btn-outline" href="painel.html">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar
+    </a>
+  </div>
+
+  <div class="steps">
+    <div class="step is-active"><b>1</b> Dados da campanha</div>
+    <div class="step"><b>2</b> Documentos</div>
+    <div class="step"><b>3</b> Validação</div>
+  </div>
+
+  <div class="grid grid-form">
+    <form class="card" id="form-campanha" method="post" action="nova-campanha.html" enctype="multipart/form-data" novalidate>
+      <div class="card-head">
+        <h3>Informação principal</h3>
+        <span class="badge badge-warning">Rascunho</span>
+      </div>
+
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="campo-titulo">Título da campanha <span class="req">*</span></label>
+            <input class="input" id="campo-titulo" name="titulo" type="text" maxlength="150" placeholder="Ex.: Clínica móvel para o distrito de Marracuene" required>
+            <div class="hint">Um título claro e específico. Máximo 150 caracteres.</div>
+          </div>
+
+          <div class="field">
+            <label for="campo-categoria">Categoria <span class="req">*</span></label>
+            <select class="select" id="campo-categoria" name="categoria" required>
+              <option value="">Selecione…</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="campo-meta">Meta financeira <span class="req">*</span></label>
+            <div class="input-group">
+              <input class="input" id="campo-meta" name="meta" type="number" min="1" step="0.01" placeholder="850000" required>
+              <span class="addon">MT</span>
+            </div>
+            <div class="hint">Valor total que pretende arrecadar.</div>
+          </div>
+
+          <div class="field">
+            <label for="campo-prazo">Data limite <span class="req">*</span></label>
+            <input class="input" id="campo-prazo" name="prazo" type="date" required>
+            <div class="hint">A campanha encerra automaticamente nesta data.</div>
+          </div>
+
+          <div class="field">
+            <label for="provincia">Província <span class="req">*</span></label>
+            <select class="select" id="provincia" name="provincia" required>
+              <option value="">Selecione…</option>
+            </select>
+            <div class="hint">Onde o projecto vai ser realizado.</div>
+          </div>
+
+          <div class="field span-2">
+            <label for="campo-descricao">Descrição do projecto <span class="req">*</span></label>
+            <textarea class="textarea" id="campo-descricao" name="descricao" maxlength="5000" placeholder="Explique o problema, o que pretende fazer, como e em quanto tempo. Indique também como os fundos serão aplicados." required></textarea>
+            <div class="flex-between">
+              <div class="hint">Descreva o projecto com o máximo de detalhe possível.</div>
+              <div class="hint"><span id="conta-descricao">0</span>/5000</div>
+            </div>
+          </div>
+
+          <div class="field span-2">
+            <label>Foto da campanha</label>
+            <div class="file-drop" id="zona-foto">
+              <img id="foto-miniatura" class="foto-miniatura" alt="">
+              <svg class="icon icon-lg" aria-hidden="true"><use href="#i-upload"></use></svg>
+              <div><b>Clique para escolher a foto</b> ou arraste-a para aqui</div>
+              <div class="text-xs mt-8">JPG, PNG ou WebP · máximo 5 MB</div>
+              <input type="file" id="campo-foto" name="foto" class="sr-only" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+            </div>
+            <div class="flex-between gap-12 mt-8">
+              <span class="text-sm text-muted" id="foto-nome"></span>
+              <button class="btn btn-outline oculto" type="button" id="foto-remover">Remover foto</button>
+            </div>
+            <div class="hint">Aparece na pré-visualização ao lado e no catálogo, depois de a campanha ser aprovada.</div>
+          </div>
+
+          <div class="field span-2">
+            <label>Documentos de suporte</label>
+            <div id="documentos-categoria" class="mb-8"></div>
+            <div class="file-drop" id="zona-ficheiros">
+              <svg class="icon icon-lg" aria-hidden="true"><use href="#i-upload"></use></svg>
+              <div><b>Clique para adicionar ficheiros</b> ou arraste-os para aqui</div>
+              <div class="text-xs mt-8">PDF, JPG ou PNG · máximo 10 MB por ficheiro · pode adicionar vários</div>
+              <input type="file" id="campo-ficheiros" name="ficheiros[]" class="sr-only" multiple accept=".pdf,.jpg,.jpeg,.png">
+            </div>
+            <div id="lista-ficheiros" class="mt-8"></div>
+            <div class="hint">Os documentos ajudam o administrador a validar a campanha.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-foot flex-between gap-12 flex-wrap">
+        <span class="text-sm text-muted">Ao submeter, aceita os termos da plataforma.</span>
+        <div class="flex gap-8">
+          <button class="btn btn-outline" type="reset">Limpar</button>
+          <button class="btn btn-primary" id="btn-submeter" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg> Submeter para validação
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <aside class="card card-pad">
+      <h4 class="mb-8">Pré-visualização</h4>
+      <p class="text-sm text-muted">É assim que a sua campanha aparecerá no catálogo depois de aprovada.</p>
+
+      <div class="campaign-thumb thumb-1" id="preview-foto" style="border-radius:14px;height:130px">
+        <span class="badge badge-glass">Pré-visualização</span>
+      </div>
+
+      <div class="mt-16">
+        <div class="text-sm text-muted">Meta definida</div>
+        <div class="strong text-lg" id="preview-meta">—</div>
+      </div>
+
+      <div class="progress mt-16"><span class="w-0"></span></div>
+      <div class="flex-between text-sm text-muted mt-8"><span>0 MT arrecadados</span><b>0%</b></div>
+
+      <hr>
+      <h4 class="mb-4">Checklist automática</h4>
+      <p class="text-sm text-muted">Preenchida automaticamente com os dados da campanha. O administrador apenas confirma.</p>
+      <div class="checklist-auto" id="checklist-campanha"></div>
+
+      <hr>
+      <div class="text-sm text-muted">
+        <div class="flex gap-8 mb-8"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Validação obrigatória</div>
+        <div class="flex gap-8 mb-8"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg> Prazo definido por si</div>
+        <div class="flex gap-8"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg> Prestação de contas pública</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/painel.js?v=19"></script>
+</body>
+</html>

@@ -2,6 +2,15 @@
 -- Apoia — Plataforma de Financiamento Colectivo
 -- Base de dados MySQL (modelo relacional da ficha)
 -- Executar: mysql -u root -p < database/apoia.sql
+--
+-- ATENÇÃO: este script APAGA e recria todas as tabelas (DROP TABLE).
+-- Use apenas numa instalação nova. Se já tem dados/campanhas que
+-- quer manter, NÃO volte a importar este ficheiro.
+--
+-- Este é o único ficheiro SQL do projecto e já inclui:
+--   - todas as tabelas e dados de demonstração;
+--   - as campanhas criadas pelo utilizador (ids 5, 6, 7, 16, 17, 18 e 19).
+-- As imagens dessas campanhas estão em backend/uploads/campanhas/<id>.jpg
 -- =========================================================
 
 CREATE DATABASE IF NOT EXISTS apoia
@@ -25,6 +34,7 @@ DROP TABLE IF EXISTS metodo_pagamento;
 DROP TABLE IF EXISTS apoiador;
 DROP TABLE IF EXISTS criador;
 DROP TABLE IF EXISTS administrador;
+DROP TABLE IF EXISTS recuperacao_password;
 DROP TABLE IF EXISTS utilizador;
 
 SET FOREIGN_KEY_CHECKS = 1;
@@ -41,6 +51,21 @@ CREATE TABLE utilizador (
   dataRegisto DATE NOT NULL,
   PRIMARY KEY (idUtilizador),
   UNIQUE KEY uq_utilizador_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE recuperacao_password (
+  idRecuperacao INT NOT NULL AUTO_INCREMENT,
+  idUtilizador INT NOT NULL,
+  tokenHash CHAR(64) NOT NULL,
+  criadoEm DATETIME NOT NULL,
+  expiraEm DATETIME NOT NULL,
+  PRIMARY KEY (idRecuperacao),
+  UNIQUE KEY uq_recuperacao_token (tokenHash),
+  KEY idx_recuperacao_utilizador (idUtilizador),
+  KEY idx_recuperacao_expira (expiraEm),
+  CONSTRAINT fk_recuperacao_utilizador
+    FOREIGN KEY (idUtilizador) REFERENCES utilizador (idUtilizador)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE administrador (
@@ -98,9 +123,11 @@ CREATE TABLE campanha (
   dataInicio DATE NOT NULL,
   dataLimite DATE NOT NULL,
   estado VARCHAR(20) NOT NULL DEFAULT 'pendente',
+  provincia VARCHAR(100) NULL,
   PRIMARY KEY (idCampanha),
   KEY idx_campanha_criador (idCriador),
   KEY idx_campanha_estado (estado),
+  KEY idx_campanha_estado_limite (estado, dataLimite),
   CONSTRAINT fk_campanha_criador
     FOREIGN KEY (idCriador) REFERENCES criador (idCriador)
     ON DELETE RESTRICT ON UPDATE CASCADE
@@ -241,7 +268,13 @@ INSERT INTO categoria (idCategoria, nome) VALUES
   (5, 'Ambiente'),
   (6, 'Cultura'),
   (7, 'Emprego'),
-  (8, 'Tecnologia');
+  (8, 'Tecnologia'),
+  (9, 'Desporto'),
+  (10, 'Habitação'),
+  (11, 'Agricultura'),
+  (12, 'Solidariedade Social'),
+  (13, 'Infraestruturas Comunitárias'),
+  (14, 'Protecção Animal');
 
 INSERT INTO metodo_pagamento (idMetodoPagamento, nome, activo) VALUES
   (1, 'M-Pesa', 1),
@@ -275,30 +308,67 @@ INSERT INTO apoiador (idApoiador) VALUES (4), (6), (7);
 -- Campanhas iniciais
 -- ---------------------------------------------------------
 INSERT INTO campanha
-  (idCampanha, idCriador, titulo, descricao, metaFinanceira, valorArrecadado, dataInicio, dataLimite, estado)
+  (idCampanha, idCriador, titulo, descricao, metaFinanceira, valorArrecadado, dataInicio, dataLimite, estado, provincia)
 VALUES
   (1, 2,
    'Clínica móvel para o distrito de Marracuene',
    'Consultas, testes rápidos e medicação gratuita para 12 comunidades sem posto de saúde. A equipa é composta por dois enfermeiros, um técnico de laboratório e um motorista. Os fundos cobrem medicamentos essenciais, combustível, manutenção da carrinha e honorários da equipa durante três meses.',
-   850000.00, 612500.00, '2026-11-02', '2027-01-20', 'aprovada'),
+   850000.00, 612500.00, '2026-11-02', '2027-01-20', 'aprovada', 'Maputo Província'),
   (2, 3,
    'Curso intensivo de programação web para jovens',
    'Formação prática de 12 semanas em HTML, CSS, JavaScript e PHP para 30 jovens desempregados da cidade de Maputo. O valor inclui computadores, acesso à internet, formadores e material didáctico. No final, os participantes apresentam um projecto real e recebem certificado.',
-   450000.00, 210000.00, '2026-11-15', '2027-02-15', 'aprovada'),
+   450000.00, 210000.00, '2026-11-15', '2027-02-15', 'aprovada', 'Maputo Cidade'),
   (3, 5,
    'Horta escolar da Escola 24 de Julho',
    'Sistema de rega, sementes e formação para a horta pedagógica da escola. O projecto envolve 120 alunos e 8 professores na produção de hortícolas para a cantina escolar. Inclui a instalação de um reservatório, tubagem e formação em compostagem.',
-   95000.00, 95000.00, '2026-08-12', '2026-11-30', 'encerrada'),
+   95000.00, 95000.00, '2026-08-12', '2026-11-30', 'encerrada', NULL),
   (4, 8,
    'Rádio comunitária de Nampula',
    'Montagem de um estúdio e formação de 10 jovens locais em jornalismo radiofónico. O orçamento prevê equipamento de gravação, microfones, computadores, isolamento acústico e formação técnica durante seis semanas.',
-   750000.00, 0.00, '2026-12-07', '2027-02-28', 'pendente');
+   750000.00, 0.00, '2026-12-07', '2027-02-28', 'pendente', 'Nampula'),
+
+  -- Campanhas criadas pelo utilizador (recuperadas do registo do MySQL)
+  (5, 2,
+   'Mosquiteiros e testes rápidos de malária',
+   'Distribuição de 800 mosquiteiros tratados e de testes rápidos de malária nas comunidades mais afectadas. Os ativistas de saúde recebem formação para testar, encaminhar os casos e explicar como usar os mosquiteiros.',
+   140000.00, 0.00, '2026-12-14', '2027-02-28', 'aprovada', 'Zambézia'),
+  (6, 2,
+   'Casa de espera para grávidas',
+   'Reabilitação de uma casa junto ao centro de saúde onde as grávidas de zonas distantes podem esperar o parto em segurança. Inclui camas, mosquiteiros, uma cozinha e uma enfermeira de apoio.',
+   260000.00, 0.00, '2026-12-14', '2027-01-30', 'aprovada', 'Niassa'),
+  (7, 2,
+   'Óculos para crianças com dificuldades de visão',
+   'Rastreio visual nas escolas primárias e oferta de óculos a 150 crianças que não conseguem ler o quadro. Muitas famílias não têm como pagar a consulta nem a armação.',
+   90000.00, 0.00, '2026-12-14', '2027-01-15', 'pendente', 'Nampula'),
+  (16, 2,
+   'Clínica móvel para comunidades sem posto de saúde',
+   'Compra de uma ambulância usada e revista para transportar doentes graves e mulheres em trabalho de parto do posto de saúde até ao hospital distrital, a mais de 60 km. O valor inclui os primeiros seis meses de combustível e manutenção.',
+   850000.00, 0.00, '2026-12-14', '2027-02-28', 'aprovada', 'Zambézia'),
+  (17, 2,
+   'Mosquiteiros e testes rápidos de malária',
+   'Distribuição de 800 mosquiteiros tratados e de testes rápidos de malária nas comunidades mais afectadas. Os activistas de saúde recebem formação para testar, encaminhar os casos e explicar como usar os mosquiteiros.',
+   140000.00, 0.00, '2026-12-14', '2027-01-31', 'aprovada', 'Sofala'),
+  (18, 3,
+   'Laboratório de informática numa escola secundária',
+   'Montagem de uma sala com 15 computadores, ligação à Internet e energia solar para 400 alunos. O valor inclui um técnico durante o primeiro ano e a formação dos professores.',
+   350000.00, 0.00, '2026-12-14', '2027-03-01', 'aprovada', 'Maputo Cidade'),
+  (19, 3,
+   'Campo de futebol e equipamento para a juventude',
+   'Nivelamento e vedação de um campo, balizas, bolas e camisolas para um clube que treina cerca de 60 jovens. O clube combina o desporto com aulas de apoio escolar aos sábados.',
+   130000.00, 0.00, '2026-12-14', '2026-12-30', 'aprovada', 'Maputo Cidade');
 
 INSERT INTO campanha_categoria (idCampanha, idCategoria) VALUES
   (1, 1),
   (2, 8),
   (3, 5),
-  (4, 6);
+  (4, 6),
+  (5, 1),
+  (6, 1),
+  (7, 1),
+  (16, 1),
+  (17, 1),
+  (18, 8),
+  (19, 8);
 
 -- ---------------------------------------------------------
 -- Doações (os valores somam o arrecadado de cada campanha)
@@ -324,7 +394,13 @@ INSERT INTO validacao
 VALUES
   (1, 1, 1, '2026-11-03 09:00:00', 'aprovada', NULL),
   (2, 1, 2, '2026-11-16 10:30:00', 'aprovada', NULL),
-  (3, 1, 3, '2026-08-13 14:15:00', 'aprovada', NULL);
+  (3, 1, 3, '2026-08-13 14:15:00', 'aprovada', NULL),
+  (4, 1, 5, '2026-12-14 12:34:12', 'aprovada', NULL),
+  (5, 1, 6, '2026-12-14 12:34:23', 'aprovada', NULL),
+  (6, 1, 16, '2026-12-14 01:22:24', 'aprovada', NULL),
+  (7, 1, 17, '2026-12-14 01:22:35', 'aprovada', NULL),
+  (8, 1, 19, '2026-12-14 01:50:03', 'aprovada', NULL),
+  (9, 1, 18, '2026-12-14 01:50:10', 'aprovada', NULL);
 
 -- ---------------------------------------------------------
 -- Prestação de contas
@@ -347,4 +423,10 @@ INSERT INTO notificacao
 VALUES
   (1, 2, 'validacao', 'A campanha "Clínica móvel para o distrito de Marracuene" foi aprovada.', '2026-11-03 09:00:00', 1),
   (2, 3, 'validacao', 'A campanha "Curso intensivo de programação web para jovens" foi aprovada.', '2026-11-16 10:30:00', 0),
-  (3, 5, 'validacao', 'A campanha "Horta escolar da Escola 24 de Julho" foi aprovada.', '2026-08-13 14:15:00', 1);
+  (3, 5, 'validacao', 'A campanha "Horta escolar da Escola 24 de Julho" foi aprovada.', '2026-08-13 14:15:00', 1),
+  (4, 2, 'validacao', 'A campanha "Mosquiteiros e testes rápidos de malária" foi aprovada e está publicada na plataforma.', '2026-12-14 12:34:12', 0),
+  (5, 2, 'validacao', 'A campanha "Casa de espera para grávidas" foi aprovada e está publicada na plataforma.', '2026-12-14 12:34:23', 0),
+  (6, 2, 'validacao', 'A campanha "Clínica móvel para comunidades sem posto de saúde" foi aprovada e está publicada na plataforma.', '2026-12-14 01:22:24', 0),
+  (7, 2, 'validacao', 'A campanha "Mosquiteiros e testes rápidos de malária" foi aprovada e está publicada na plataforma.', '2026-12-14 01:22:35', 0),
+  (8, 3, 'validacao', 'A campanha "Campo de futebol e equipamento para a juventude" foi aprovada e está publicada na plataforma.', '2026-12-14 01:50:03', 0),
+  (9, 3, 'validacao', 'A campanha "Laboratório de informática numa escola secundária" foi aprovada e está publicada na plataforma.', '2026-12-14 01:50:10', 0);

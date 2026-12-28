@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar conta — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="auth" data-page="registo">
+
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">A</span>
+      <span>Apoia<small>Financiamento Colectivo</small></span>
+    </a>
+
+    <div>
+      <h2>Junte-se a quem transforma ideias em resultados.</h2>
+      <p>Escolha o tipo de conta: criador, para publicar campanhas, ou apoiador, para contribuir e acompanhar causas.</p>
+    </div>
+  </aside>
+
+  <main class="auth-main">
+    <button class="btn btn-outline btn-icon auth-tema" type="button" data-btn-tema id="btn-tema" aria-label="Alternar tema claro/escuro"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+
+    <div class="auth-card">
+      <a class="btn btn-ghost btn-sm pl-0" href="index.html">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar ao site
+      </a>
+
+      <h1 class="mt-16">Criar conta</h1>
+      <p class="text-muted">Leva menos de dois minutos.</p>
+
+      <form id="form-registo" method="post" action="registo.html" novalidate>
+        <div class="field">
+          <label for="reg-nome">Nome completo ou organização <span class="req">*</span></label>
+          <input class="input" id="reg-nome" name="nome" type="text" maxlength="100" placeholder="Ex.: Associação Viva Saúde" autocomplete="name" required>
+        </div>
+
+        <div class="field">
+          <label for="reg-email">E-mail <span class="req">*</span></label>
+          <input class="input" id="reg-email" name="email" type="email" placeholder="nome@exemplo.mz" autocomplete="email" required>
+        </div>
+
+        <div class="field">
+          <label for="reg-tipo">Tipo de conta <span class="req">*</span></label>
+          <select class="select" id="reg-tipo" name="tipo" required>
+            <option value="">Selecione…</option>
+            <option value="apoiador">Apoiador — quero contribuir</option>
+            <option value="criador">Criador — quero publicar campanhas</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="reg-pass">Password <span class="req">*</span></label>
+          <div class="campo-password">
+            <input class="input" id="reg-pass" name="password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" minlength="6" required>
+            <button class="password-toggle" type="button" data-ver-password aria-label="Mostrar password" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" name="termos" value="1" required>
+            <span>Aceito os termos de utilização e a política de privacidade da plataforma.</span>
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block mt-8" type="submit">Criar conta</button>
+      </form>
+
+      <p class="auth-alt">Já tem conta? <a href="entrar.html" id="link-entrar">Entrar</a></p>
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/auth.js?v=9"></script>
+</body>
+</html>

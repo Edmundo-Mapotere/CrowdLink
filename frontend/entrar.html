@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrar — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="auth" data-page="entrar">
+
+<div class="auth-wrap">
+  <aside class="auth-side">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">A</span>
+      <span>Apoia<small>Financiamento Colectivo</small></span>
+    </a>
+
+    <div>
+      <h2>Volte ao seu projecto e acompanhe cada contribuição.</h2>
+      <p>Entre para gerir as suas campanhas, consultar o histórico de doações e receber notificações de validação.</p>
+    </div>
+  </aside>
+
+  <main class="auth-main">
+    <button class="btn btn-outline btn-icon auth-tema" type="button" data-btn-tema id="btn-tema" aria-label="Alternar tema claro/escuro"><svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+
+    <div class="auth-card">
+      <a class="btn btn-ghost btn-sm pl-0" href="index.html">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar ao site
+      </a>
+
+      <h1 class="mt-16">Entrar na plataforma</h1>
+      <p class="text-muted">Use o e-mail e a password da sua conta.</p>
+
+      <form id="form-entrar" method="post" action="entrar.html" novalidate>
+        <div class="field">
+          <label for="login-email">E-mail <span class="req">*</span></label>
+          <input class="input" id="login-email" name="email" type="email" placeholder="nome@exemplo.mz" autocomplete="email" required>
+        </div>
+
+        <div class="field">
+          <label for="login-pass">Password <span class="req">*</span></label>
+          <div class="campo-password">
+            <input class="input" id="login-pass" name="password" type="password" placeholder="Mínimo 6 caracteres" autocomplete="current-password" minlength="6" required>
+            <button class="password-toggle" type="button" data-ver-password aria-label="Mostrar password" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+          </div>
+        </div>
+
+        <div class="flex-between gap-12 mt-8 mb-16">
+          <label class="check"><input type="checkbox" checked> <span>Manter sessão iniciada</span></label>
+          <a class="text-sm" href="recuperar-password.html" id="link-esqueci">Esqueci a password</a>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Entrar</button>
+      </form>
+
+      <div class="auth-divider">ou</div>
+
+      <a class="btn btn-outline btn-block" id="link-registo" href="registo.html">Criar uma conta nova</a>
+    </div>
+  </main>
+</div>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/auth.js?v=9"></script>
+</body>
+</html>

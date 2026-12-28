@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O meu perfil — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="perfil" data-activo="perfil" data-crumbs='Conta / <b>O meu perfil</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>O meu perfil</h1>
+      <p>Actualize os seus dados pessoais e a segurança da conta.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-perfil">
+    <div class="card card-pad text-center" id="perfil-card">
+      <div class="empty"><b>A carregar perfil…</b>Aguarde um momento.</div>
+    </div>
+
+    <div class="grid">
+      <form class="card" id="form-perfil" novalidate>
+        <div class="card-head"><h3>Dados pessoais</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="field">
+              <label for="perfil-nome">Nome completo</label>
+              <input class="input" id="perfil-nome" name="nome" type="text" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="perfil-email">E-mail</label>
+              <input class="input" id="perfil-email" name="email" type="email" required>
+            </div>
+            <div class="field">
+              <label for="perfil-estado">Estado da conta</label>
+              <input class="input" id="perfil-estado" type="text" disabled>
+            </div>
+            <div class="field">
+              <label for="perfil-tipo">Perfil</label>
+              <input class="input" id="perfil-tipo" type="text" disabled>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot text-right">
+          <button class="btn btn-primary" type="submit">Guardar alterações</button>
+        </div>
+      </form>
+
+      <form class="card" id="form-password" novalidate>
+        <div class="card-head"><h3>Segurança</h3></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="pass-atual">Password actual</label>
+              <div class="campo-password">
+                <input class="input" id="pass-atual" name="passwordActual" type="password" placeholder="••••••••" autocomplete="current-password" required>
+                <button class="password-toggle" type="button" data-ver-password aria-label="Mostrar password" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pass-nova">Nova password</label>
+              <div class="campo-password">
+                <input class="input" id="pass-nova" name="passwordNova" type="password" placeholder="Mínimo 6 caracteres" autocomplete="new-password" minlength="6" required>
+                <button class="password-toggle" type="button" data-ver-password aria-label="Mostrar password" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="pass-confirma">Confirmar password</label>
+              <div class="campo-password">
+                <input class="input" id="pass-confirma" name="passwordConfirma" type="password" placeholder="Repita a nova password" autocomplete="new-password" minlength="6" required>
+                <button class="password-toggle" type="button" data-ver-password aria-label="Mostrar password" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot text-right">
+          <button class="btn btn-outline" type="submit">Alterar password</button>
+        </div>
+      </form>
+
+      <div class="card" id="notificacoes">
+        <div class="card-head">
+          <h3>Notificações <span id="notificacoes-badge"></span></h3>
+          <div id="notificacoes-acao"></div>
+        </div>
+        <div class="card-body" id="lista-notificacoes">
+          <p class="text-sm text-muted mb-0">A carregar notificações…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/painel.js?v=18"></script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do criador — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="painel" data-perfil="criador" data-activo="painel" data-crumbs='Painel / <b>Visão geral</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Olá, <span data-nome-utilizador></span></h1>
+      <p>Acompanhe o desempenho das suas campanhas e o valor arrecadado.</p>
+    </div>
+    <a class="btn btn-primary" href="nova-campanha.html">
+      <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Nova campanha
+    </a>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-label">Total arrecadado</div>
+      <div class="stat-value" id="stat-arrecadado">—</div>
+      <div class="stat-note">Todas as campanhas</div>
+      <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Campanhas</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-note" id="stat-total-nota">—</div>
+      <span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Activas</div>
+      <div class="stat-value" id="stat-activas">—</div>
+      <div class="stat-note">A receber doações</div>
+      <span class="stat-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Apoiadores</div>
+      <div class="stat-value" id="stat-apoiadores">—</div>
+      <div class="stat-note">Contribuições únicas</div>
+      <span class="stat-icon rose"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+    </div>
+  </div>
+
+  <div class="card mt-24">
+    <div class="card-head">
+      <div>
+        <h3>As minhas campanhas</h3>
+        <p class="text-sm text-muted mb-0">Estado actual, progresso e acções rápidas.</p>
+      </div>
+      <a class="btn btn-sm btn-outline" href="explorar.html">Ver catálogo público</a>
+    </div>
+
+    <div class="card-body pb-0">
+      <div class="tabs" style="margin-bottom:0">
+        <button class="tab is-active" type="button" data-filtro="todas">Todas</button>
+        <button class="tab" type="button" data-filtro="aprovada">Aprovadas</button>
+        <button class="tab" type="button" data-filtro="pendente">Pendentes</button>
+        <button class="tab" type="button" data-filtro="rejeitada">Rejeitadas</button>
+        <button class="tab" type="button" data-filtro="encerrada">Encerradas</button>
+        <button class="tab" type="button" data-filtro="suspensa">Suspensas</button>
+      </div>
+    </div>
+
+    <div class="table-wrap table-flush">
+      <table class="table tabela-campanhas">
+        <thead>
+          <tr>
+            <th>Campanha</th>
+            <th>Estado</th>
+            <th style="min-width:180px">Progresso</th>
+            <th>Apoiadores</th>
+            <th class="text-right">Acções</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-minhas">
+          <tr><td colspan="5"><div class="empty"><b>A carregar campanhas…</b>Aguarde um momento.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/painel.js?v=18"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campanha — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="publico" data-page="campanha">
+
+<main class="page page-publica" id="campanha-pagina">
+  <div id="campanha-carregando" class="empty mt-32">
+    <b>A carregar campanha…</b>Aguarde um momento.
+  </div>
+
+  <div id="campanha-erro" class="oculto">
+    <div class="empty mt-32">
+      <b>Campanha não encontrada</b>
+      <span id="campanha-erro-texto">A campanha indicada não existe ou ainda não foi publicada.</span>
+    </div>
+    <p class="text-center"><a class="btn btn-primary" href="explorar.html">Voltar às campanhas</a></p>
+  </div>
+
+  <div id="campanha-conteudo" class="oculto">
+    <p class="crumbs text-sm text-muted mt-8" id="campanha-crumbs"></p>
+    <div id="campanha-aviso"></div>
+
+    <div class="detail-grid mt-16">
+      <div>
+        <div class="detail-cover" id="campanha-cover">
+          <div class="cover-tags" id="campanha-cover-tags"></div>
+        </div>
+
+        <div class="mt-24">
+          <h1 id="campanha-titulo" style="font-size:2rem"></h1>
+          <p class="text-muted" id="campanha-resumo"></p>
+
+          <div class="flex-between gap-16 flex-wrap mt-16">
+            <div class="creator-row" id="campanha-criador"></div>
+            <div class="flex gap-8 flex-wrap" id="campanha-badges"></div>
+          </div>
+        </div>
+
+        <div class="tabs mt-24">
+          <button class="tab is-active" type="button" data-tab="descricao">Descrição</button>
+          <button class="tab" type="button" data-tab="documentos">Documentos</button>
+          <button class="tab" type="button" data-tab="contribuicoes">Contribuições</button>
+          <button class="tab" type="button" data-tab="contas">Prestação de contas</button>
+        </div>
+
+        <div class="tab-panel is-active" data-panel="descricao">
+          <div class="text-sm text-ink-2 descricao-texto" id="painel-descricao"></div>
+          <div class="card card-soft card-pad mt-24">
+            <div class="attention">
+              <svg class="icon icon-lg"><use href="#i-shield"></use></svg>
+              <div>
+                <b>Campanha validada pela administração</b>
+                <p class="text-sm mb-0">Os documentos de suporte foram analisados antes da publicação. A prestação de contas fica disponível a todos os apoiadores.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" data-panel="documentos">
+          <h3>Documentos de suporte</h3>
+          <p class="text-sm text-muted">Ficheiros carregados pelo criador e verificados pela administração.</p>
+          <div id="painel-documentos"></div>
+        </div>
+
+        <div class="tab-panel" data-panel="contribuicoes">
+          <h3>Contribuições recentes</h3>
+          <div class="donor-list" id="painel-contribuicoes"></div>
+        </div>
+
+        <div class="tab-panel" data-panel="contas">
+          <h3>Prestação de contas</h3>
+          <div class="stat-grid" id="painel-contas-stats"></div>
+          <div class="table-wrap mt-24">
+            <table class="table">
+              <thead><tr><th>Descrição</th><th>Valor</th><th>Data</th><th>Comprovativo</th></tr></thead>
+              <tbody id="painel-contas-tabela"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <aside class="donate-card">
+        <div class="card card-pad" id="cartao-doar"></div>
+        <div class="card card-pad mt-16">
+          <h4 class="mb-8">Métodos aceites</h4>
+          <div class="flex gap-8 flex-wrap" id="campanha-metodos"></div>
+        </div>
+        <div class="card card-pad mt-16 oculto" id="cartao-acoes"></div>
+      </aside>
+    </div>
+
+    <section class="section-tight">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow-dark">Também precisa de apoio</span>
+          <h2>Campanhas relacionadas</h2>
+        </div>
+        <a class="btn btn-outline" href="explorar.html">Ver todas</a>
+      </div>
+      <div class="campaign-grid" id="grelha-relacionadas"></div>
+    </section>
+  </div>
+</main>
+
+<div class="modal fade" id="modal-doar" tabindex="-1" aria-labelledby="modal-doar-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" id="modal-doar-conteudo"></div>
+  </div>
+</div>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/publicas.js?v=8"></script>
+</body>
+</html>

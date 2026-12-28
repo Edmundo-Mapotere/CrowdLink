@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apoia — Plataforma de Financiamento Colectivo</title>
+<meta name="description" content="Plataforma de financiamento colectivo para projectos, iniciativas e causas em Moçambique.">
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="publico" data-page="inicio">
+
+<section class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Plataforma de financiamento colectivo</span>
+        <h1 class="mt-16">Transforme boas ideias em projectos que acontecem.</h1>
+        <p class="lead">Publique a sua campanha, mostre que é séria e receba contribuições de apoiadores em todo o país. Acompanhe o valor arrecadado em tempo real e preste contas de cada metical.</p>
+
+        <form class="hero-busca flex gap-8 mt-24" method="get" action="explorar.html">
+          <input class="input" type="search" name="q" placeholder="Procurar campanhas por tema, causa ou organização" aria-label="Pesquisar campanhas">
+          <button class="btn btn-accent" type="submit">Procurar</button>
+        </form>
+
+        <div class="hero-stats">
+          <div><b id="stat-arrecadado">—</b><span>arrecadados nas campanhas activas</span></div>
+          <div><b id="stat-campanhas">—</b><span>campanhas publicadas</span></div>
+          <div><b id="stat-apoiadores">—</b><span>apoiadores registados</span></div>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div id="hero-campanha">
+          <div class="empty"><b>A carregar campanhas…</b>Aguarde um momento.</div>
+        </div>
+        <a class="btn btn-primary btn-block mt-16" href="explorar.html">Ver todas as campanhas</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Em destaque</span>
+        <h2>Campanhas que precisam de apoio agora</h2>
+        <p>Campanhas validadas pela equipa de administração e com prestação de contas pública.</p>
+      </div>
+      <a class="btn btn-outline" href="explorar.html">Ver todas</a>
+    </div>
+    <div class="campaign-grid" id="grelha-destaques">
+      <div class="empty span-all"><b>A carregar campanhas…</b>Aguarde um momento.</div>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight section-white bordered-top bordered-bottom">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Explorar por tema</span>
+        <h2>Escolha a causa que quer apoiar</h2>
+      </div>
+    </div>
+    <div class="chip-row" id="chips-categorias"></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Novas campanhas</span>
+        <h2>Começaram há pouco tempo</h2>
+      </div>
+    </div>
+    <div class="campaign-grid" id="grelha-recentes"></div>
+  </div>
+</section>
+
+<section class="section section-white bordered-top" id="como-funciona">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow-dark">Como funciona</span>
+        <h2>Três passos para financiar a sua causa</h2>
+        <p>O fluxo do sistema garante que nenhuma campanha é publicada sem validação prévia.</p>
+      </div>
+    </div>
+    <div class="grid grid-3">
+      <div class="card card-pad">
+        <span class="stat-icon stat-icon-static"><svg class="icon"><use href="#i-edit"></use></svg></span>
+        <h3>1. Crie a campanha</h3>
+        <p class="text-muted text-sm mb-0">Indique o título, a categoria, a meta financeira, a data limite e carregue os documentos de suporte.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="stat-icon amber stat-icon-static"><svg class="icon"><use href="#i-shield"></use></svg></span>
+        <h3>2. Aguarde a validação</h3>
+        <p class="text-muted text-sm mb-0">O administrador analisa a campanha e aprova ou rejeita com justificação. O criador é notificado.</p>
+      </div>
+      <div class="card card-pad">
+        <span class="stat-icon blue stat-icon-static"><svg class="icon"><use href="#i-heart"></use></svg></span>
+        <h3>3. Receba apoio</h3>
+        <p class="text-muted text-sm mb-0">Os apoiadores contribuem, o valor arrecadado actualiza em tempo real e as contas ficam públicas.</p>
+      </div>
+    </div>
+
+    <div class="card card-dark card-pad mt-32">
+      <div class="flex-between gap-24 flex-wrap">
+        <div style="max-width:34rem">
+          <h3>Tem um projecto à espera de arrancar?</h3>
+          <p class="mb-0">Crie a sua campanha em poucos minutos. A validação prévia protege criadores e apoiadores.</p>
+        </div>
+        <a class="btn btn-accent btn-lg" href="nova-campanha.html">Criar campanha</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/publicas.js?v=8"></script>
+</body>
+</html>

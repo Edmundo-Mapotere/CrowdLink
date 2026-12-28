@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorar campanhas — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="publico" data-page="explorar">
+
+<main>
+  <section class="section-tight section-white bordered-bottom">
+    <div class="container">
+      <div class="flex-between gap-16 flex-wrap">
+        <div>
+          <h1 style="margin-bottom:4px">Explorar campanhas</h1>
+          <p class="text-muted mb-0" id="explorar-total">A carregar…</p>
+        </div>
+        <form class="flex gap-8" id="form-explorar" method="get" action="explorar.html" style="flex:1;max-width:440px">
+          <input type="hidden" name="cat" id="explorar-cat" value="">
+          <input type="hidden" name="ordem" id="explorar-ordem" value="recentes">
+          <div class="input-group w-100">
+            <input class="input" type="search" name="q" id="explorar-q" placeholder="Pesquisar por título, causa ou organização" aria-label="Pesquisar campanhas">
+            <span class="addon"><svg class="icon"><use href="#i-search"></use></svg></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="flex-between gap-16 flex-wrap mt-16">
+        <div class="chip-row" id="explorar-chips"></div>
+        <form method="get" action="explorar.html" class="flex gap-8" id="form-ordem">
+          <input type="hidden" name="q" id="ordem-q" value="">
+          <input type="hidden" name="cat" id="ordem-cat" value="">
+          <label class="text-sm text-muted" for="filtro-ordem">Ordenar por</label>
+          <select class="select w-auto" id="filtro-ordem" name="ordem">
+            <option value="recentes">Mais recentes</option>
+            <option value="financiadas">Mais financiadas</option>
+            <option value="prazo">A terminar</option>
+            <option value="meta">Meta mais alta</option>
+          </select>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="container">
+      <div class="campaign-grid" id="grelha-explorar">
+        <div class="empty span-all"><b>A carregar campanhas…</b>Aguarde um momento.</div>
+      </div>
+
+      <div class="card card-soft card-pad mt-32 text-center">
+        <h3>Não encontrou o que procurava?</h3>
+        <p class="text-muted">Todas as campanhas são validadas antes da publicação. Se tem um projecto, pode submetê-lo para análise.</p>
+        <a class="btn btn-primary" href="nova-campanha.html">Submeter a minha campanha</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/publicas.js?v=8"></script>
+</body>
+</html>

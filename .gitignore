@@ -1,0 +1,12 @@
+# Ficheiros gerados em runtime (uploads de utilizadores)
+/backend/uploads/*
+!/backend/uploads/.gitkeep
+!/backend/uploads/campanhas/
+/backend/uploads/campanhas/*
+!/backend/uploads/campanhas/.gitkeep
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+*.swp
+*~

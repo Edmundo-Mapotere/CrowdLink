@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campanhas pendentes — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="admin-pendentes" data-perfil="administrador" data-activo="pendentes" data-crumbs='Administração / <b>Campanhas pendentes</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Campanhas pendentes</h1>
+      <p>Analise os documentos e aprove, rejeite ou suspenda campanhas.</p>
+    </div>
+    <span class="badge badge-warning"><span class="dot"></span><span id="total-por-validar">0</span> por validar</span>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat">
+      <div class="stat-label">Pendentes</div>
+      <div class="stat-value" id="stat-pendentes">—</div>
+      <div class="stat-note">Aguardam análise</div>
+      <span class="stat-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Aprovadas</div>
+      <div class="stat-value" id="stat-aprovadas">—</div>
+      <div class="stat-note">Decisões registadas</div>
+      <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Rejeitadas</div>
+      <div class="stat-value" id="stat-rejeitadas">—</div>
+      <div class="stat-note">Com justificação</div>
+      <span class="stat-icon rose"><svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Publicadas</div>
+      <div class="stat-value" id="stat-publicadas">—</div>
+      <div class="stat-note">Aprovadas e encerradas</div>
+      <span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+    </div>
+  </div>
+
+  <div class="flex-between gap-16 flex-wrap mt-32 mb-16">
+    <div>
+      <h2 style="margin:0;font-size:1.2rem">Fila de validação</h2>
+      <p class="text-sm text-muted mb-0">Ordenada pela data de início.</p>
+    </div>
+  </div>
+
+  <div class="grid" id="lista-pendentes" style="gap:16px">
+    <div class="empty"><b>A carregar campanhas…</b>Aguarde um momento.</div>
+  </div>
+
+  <div class="card mt-32">
+    <div class="card-head">
+      <h3>Decisões recentes</h3>
+      <a class="btn btn-sm btn-outline" href="relatorios.html">Ver relatório</a>
+    </div>
+    <div class="table-wrap table-flush">
+      <table class="table">
+        <thead>
+          <tr><th>Campanha</th><th>Criador</th><th>Decisão</th><th>Data</th><th>Administrador</th></tr>
+        </thead>
+        <tbody id="tabela-recentes">
+          <tr><td colspan="5"><div class="empty"><b>A carregar decisões…</b>Aguarde um momento.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/jquery.min.js"></script>
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/apoia.js?v=14"></script>
+<script src="../assets/js/admin.js?v=13"></script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recibo — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="recibo" data-activo="doacoes" data-crumbs='Área do apoiador / <b>Recibo</b>'>
+
+<main class="page page-estreita">
+  <div class="page-head">
+    <div>
+      <h1>Recibo de doação</h1>
+      <p>Comprovativo interno da contribuição registada na plataforma.</p>
+    </div>
+    <div class="flex gap-8">
+      <a class="btn btn-outline" href="minhas-doacoes.html">
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar
+      </a>
+      <button class="btn btn-primary" type="button" id="btn-imprimir">
+        <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Imprimir
+      </button>
+    </div>
+  </div>
+
+  <div id="recibo-carregando" class="empty mt-32">
+    <b>A carregar recibo…</b>Aguarde um momento.
+  </div>
+
+  <div id="recibo-erro" class="oculto">
+    <div class="empty mt-32">
+      <b>Recibo não encontrado</b>
+      <span id="recibo-erro-texto">O recibo indicado não existe ou não tem permissão para o consultar.</span>
+    </div>
+    <p class="text-center"><a class="btn btn-primary" href="minhas-doacoes.html">Voltar às minhas doações</a></p>
+  </div>
+
+  <div class="card card-pad oculto" id="recibo-conteudo"></div>
+</main>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/painel.js?v=18"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>As minhas doações — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="minhas-doacoes" data-activo="doacoes" data-crumbs='Área do apoiador / <b>As minhas doações</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>As minhas doações</h1>
+      <p>Histórico completo das contribuições e respectivos recibos.</p>
+    </div>
+    <a class="btn btn-primary" href="explorar.html">
+      <svg class="icon" aria-hidden="true"><use href="#i-compass"></use></svg> Descobrir campanhas
+    </a>
+  </div>
+
+  <div id="minhas-doacoes-conteudo">
+    <div class="empty mt-32">
+      <b>A carregar…</b>Aguarde um momento.
+    </div>
+  </div>
+</main>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/painel.js?v=18"></script>
+</body>
+</html>

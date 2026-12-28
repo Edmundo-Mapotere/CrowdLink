@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilizadores — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="admin-utilizadores" data-perfil="administrador" data-activo="utilizadores" data-crumbs='Administração / <b>Utilizadores</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Utilizadores</h1>
+      <p>Active, bloqueie ou remova contas da plataforma.</p>
+    </div>
+    <a class="btn btn-outline" href="relatorios.html">
+      <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg> Ver relatórios
+    </a>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat">
+      <div class="stat-label">Total</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-note">Contas registadas</div>
+      <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Criadores</div>
+      <div class="stat-value" id="stat-criadores">—</div>
+      <div class="stat-note">Publicam campanhas</div>
+      <span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Apoiadores</div>
+      <div class="stat-value" id="stat-apoiadores">—</div>
+      <div class="stat-note">Contribuem</div>
+      <span class="stat-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Bloqueados</div>
+      <div class="stat-value" id="stat-bloqueados">—</div>
+      <div class="stat-note">Sem acesso</div>
+      <span class="stat-icon rose"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+    </div>
+  </div>
+
+  <div class="card mt-24">
+    <div class="card-head">
+      <div class="flex gap-12 flex-wrap">
+        <div class="input-group" style="min-width:260px">
+          <input class="input" id="pesquisa-utilizador" type="search" placeholder="Pesquisar nome ou e-mail">
+          <span class="addon"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></span>
+        </div>
+        <select class="select w-auto" id="filtro-perfil">
+          <option value="todos">Todos os perfis</option>
+          <option value="criador">Criadores</option>
+          <option value="apoiador">Apoiadores</option>
+          <option value="administrador">Administradores</option>
+        </select>
+      </div>
+      <span class="text-sm text-muted"><b id="utilizadores-total">0</b> resultados</span>
+    </div>
+
+    <div class="table-wrap table-flush">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Utilizador</th>
+            <th>Perfil</th>
+            <th>E-mail</th>
+            <th>Estado</th>
+            <th>Registo</th>
+            <th class="text-right">Acções</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-utilizadores">
+          <tr><td colspan="6"><div class="empty"><b>A carregar utilizadores…</b>Aguarde um momento.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="alert alert-warning mt-24">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <div>
+      <b>Remoção de contas</b>
+      Só é possível remover contas sem campanhas, doações ou decisões de validação associadas. Nesses casos, bloqueie a conta para preservar o histórico.
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/jquery.min.js"></script>
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/apoia.js?v=14"></script>
+<script src="../assets/js/admin.js?v=13"></script>
+</body>
+</html>

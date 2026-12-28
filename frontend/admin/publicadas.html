@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campanhas publicadas — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="admin-publicadas" data-perfil="administrador" data-activo="publicadas" data-crumbs='Administração / <b>Campanhas publicadas</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Campanhas publicadas</h1>
+      <p>Consulte as campanhas aprovadas ou encerradas e suspenda em caso de fraude ou violação das regras.</p>
+    </div>
+    <span class="badge badge-primary"><span class="dot"></span><span id="total-publicadas">0</span> publicadas</span>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat">
+      <div class="stat-label">Publicadas</div>
+      <div class="stat-value" id="stat-total-publicadas">—</div>
+      <div class="stat-note">Aprovadas e encerradas</div>
+      <span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Em campanha</div>
+      <div class="stat-value" id="stat-aprovadas-publicadas">—</div>
+      <div class="stat-note">Aprovadas e a receber doações</div>
+      <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Encerradas</div>
+      <div class="stat-value" id="stat-encerradas-publicadas">—</div>
+      <div class="stat-note">Prazo terminado</div>
+      <span class="stat-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total arrecadado</div>
+      <div class="stat-value" id="stat-arrecadado-publicadas">—</div>
+      <div class="stat-note">Nas campanhas publicadas</div>
+      <span class="stat-icon rose"><svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg></span>
+    </div>
+  </div>
+
+  <div class="card mt-32">
+    <div class="card-head">
+      <div>
+        <h3>Lista de campanhas publicadas</h3>
+        <p class="text-sm text-muted mb-0">Filtre por categoria e abra uma campanha para a analisar ou suspender.</p>
+      </div>
+      <div class="flex gap-12 flex-wrap" style="align-items:center">
+        <select class="select w-auto" id="filtro-categoria-publicadas" aria-label="Filtrar por categoria">
+          <option value="todas">Todas as categorias</option>
+        </select>
+        <span class="text-sm text-muted"><b id="publicadas-visiveis">0</b> campanhas</span>
+        <a class="btn btn-sm btn-outline" href="pendentes.html">Ver pendentes</a>
+      </div>
+    </div>
+    <div class="table-wrap table-flush">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Campanha</th>
+            <th>Categoria</th>
+            <th>Criador</th>
+            <th>Estado</th>
+            <th>Início</th>
+            <th>Limite</th>
+            <th>Arrecadado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tabela-publicadas">
+          <tr><td colspan="8"><div class="empty"><b>A carregar campanhas publicadas…</b>Aguarde um momento.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/jquery.min.js"></script>
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/apoia.js?v=14"></script>
+<script src="../assets/js/admin.js?v=13"></script>
+</body>
+</html>

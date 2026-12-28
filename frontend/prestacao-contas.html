@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prestação de contas — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="prestacao-contas" data-perfil="criador" data-activo="prestacao" data-crumbs='Painel / <b>Prestação de contas</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Prestação de contas</h1>
+      <p>Registe as despesas da campanha e publique o relatório para os apoiadores.</p>
+    </div>
+    <div class="flex gap-8" id="prestacao-acoes"></div>
+  </div>
+
+  <div id="prestacao-conteudo">
+    <div class="empty mt-32">
+      <b>A carregar prestação de contas…</b>Aguarde um momento.
+    </div>
+  </div>
+</main>
+
+<div class="modal fade" id="modal-despesa" tabindex="-1" aria-labelledby="modal-despesa-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="form-despesa" novalidate>
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="modal-despesa-titulo">Adicionar despesa</h3>
+            <p class="text-sm text-muted mb-0">Toda a despesa deve ter um comprovativo associado.</p>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-sm text-muted mb-16">Saldo disponível para novas despesas: <b id="despesa-saldo">—</b></p>
+          <div class="field">
+            <label for="despesa-desc">Descrição <span class="req">*</span></label>
+            <input class="input" id="despesa-desc" name="descricao" type="text" maxlength="5000" placeholder="Ex.: Compra de medicamentos essenciais" required>
+          </div>
+          <div class="field">
+            <label for="despesa-valor">Valor <span class="req">*</span></label>
+            <div class="input-group">
+              <input class="input" id="despesa-valor" name="valor" type="number" min="1" step="0.01" placeholder="180000" required>
+              <span class="addon">MT</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="despesa-data">Data <span class="req">*</span></label>
+            <input class="input" id="despesa-data" name="data" type="date" required>
+          </div>
+          <div class="field">
+            <label for="despesa-comprovativo">Comprovativo</label>
+            <input class="input" id="despesa-comprovativo" name="comprovativo" type="file" accept=".pdf,.jpg,.jpeg,.png">
+            <div class="hint">PDF, JPG ou PNG · máximo 10 MB.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" id="btn-guardar-despesa" type="submit">Guardar despesa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="assets/js/jquery.min.js"></script>
+<script src="assets/js/bootstrap.bundle.min.js"></script>
+<script src="assets/js/apoia.js?v=14"></script>
+<script src="assets/js/painel.js?v=18"></script>
+</body>
+</html>

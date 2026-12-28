@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validar campanha — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="admin-validar" data-perfil="administrador" data-activo="pendentes" data-crumbs='<a href="pendentes.html">Campanhas pendentes</a> / <b>Análise</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Análise da campanha</h1>
+      <p>Verifique a informação e os documentos antes de tomar uma decisão.</p>
+    </div>
+    <a class="btn btn-outline" id="voltar-origem" href="pendentes.html">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar à fila
+    </a>
+  </div>
+
+  <div id="admin-validar-conteudo">
+    <div class="empty mt-32">
+      <b>A carregar campanha…</b>Aguarde um momento.
+    </div>
+  </div>
+</main>
+
+<div class="modal fade" id="modal-rejeitar" tabindex="-1" aria-labelledby="modal-rejeitar-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="form-rejeitar" novalidate>
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="modal-rejeitar-titulo">Rejeitar campanha</h3>
+            <p class="text-sm text-muted mb-0">O motivo é enviado ao criador e fica registado.</p>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="motivo-rejeicao">Motivo da rejeição <span class="req">*</span></label>
+            <textarea class="textarea" id="motivo-rejeicao" name="motivo" placeholder="Ex.: O orçamento não discrimina os custos de formadores e equipamento." required minlength="15"></textarea>
+            <div class="hint">Mínimo 15 caracteres. Seja específico para que o criador possa corrigir.</div>
+          </div>
+          <label class="check">
+            <input type="checkbox" checked disabled>
+            <span>Notificar o criador com o motivo indicado.</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-danger" id="btn-rejeitar" type="submit">Confirmar rejeição</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modal-suspender" tabindex="-1" aria-labelledby="modal-suspender-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="form-suspender" novalidate>
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="modal-suspender-titulo">Suspender campanha</h3>
+            <p class="text-sm text-muted mb-0">A campanha é retirada imediatamente da plataforma.</p>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-danger">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+            <div>
+              <b>A campanha deixa de estar visível e de receber doações.</b>
+              O motivo é enviado ao criador e fica registado no histórico.
+            </div>
+          </div>
+          <div class="field">
+            <label for="motivo-suspensao">Motivo da suspensão <span class="req">*</span></label>
+            <textarea class="textarea" id="motivo-suspensao" name="motivo" placeholder="Ex.: Indícios de fraude nos comprovativos apresentados." required minlength="15" maxlength="500"></textarea>
+            <div class="hint">Mínimo 15 caracteres. Seja específico sobre a fraude ou violação detectada.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-danger" id="btn-suspender" type="submit">Confirmar suspensão</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/jquery.min.js"></script>
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/apoia.js?v=14"></script>
+<script src="../assets/js/admin.js?v=13"></script>
+</body>
+</html>

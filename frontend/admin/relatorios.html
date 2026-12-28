@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatórios — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/apoia.css?v=9">
+</head>
+<body data-layout="app" data-page="admin-relatorios" data-perfil="administrador" data-activo="relatorios" data-crumbs='Administração / <b>Relatórios</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Relatórios de arrecadação</h1>
+      <p>Valores recolhidos, contribuições e desempenho das campanhas.</p>
+    </div>
+    <div class="flex gap-8">
+      <form method="get" action="relatorios.html">
+        <select class="select w-auto" name="periodo" id="select-periodo">
+          <option value="6m">Últimos 6 meses</option>
+          <option value="ano">Este ano</option>
+          <option value="tudo">Todo o período</option>
+        </select>
+      </form>
+      <a class="btn btn-primary" id="btn-csv" href="../../backend/api/index.php?object=relatorio&amp;funcao=csv&amp;periodo=6m">
+        <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Exportar CSV
+      </a>
+    </div>
+  </div>
+
+  <div class="grid grid-4">
+    <div class="stat">
+      <div class="stat-label">Arrecadado no período</div>
+      <div class="stat-value" id="stat-total">—</div>
+      <div class="stat-note">Doações confirmadas</div>
+      <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-wallet"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Contribuições</div>
+      <div class="stat-value" id="stat-contribuicoes">—</div>
+      <div class="stat-note">No período seleccionado</div>
+      <span class="stat-icon blue"><svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Taxa de conclusão</div>
+      <div class="stat-value" id="stat-taxa">—</div>
+      <div class="stat-note" id="stat-taxa-nota">—</div>
+      <span class="stat-icon amber"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg></span>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Doação média</div>
+      <div class="stat-value" id="stat-media">—</div>
+      <div class="stat-note">Por contribuição</div>
+      <span class="stat-icon rose"><svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg></span>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:1.6fr .9fr;margin-top:24px;align-items:start">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3>Arrecadação mensal</h3>
+          <p class="text-sm text-muted mb-0">Valores por mês, em meticais</p>
+        </div>
+        <span class="badge badge-primary" id="badge-meses">0 meses</span>
+      </div>
+      <div class="card-body" id="grafico-mensal">
+        <div class="empty"><b>A carregar gráfico…</b>Aguarde um momento.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Distribuição por categoria</h3></div>
+      <div class="card-body">
+        <div id="donut-categorias">
+          <div class="empty"><b>A carregar…</b></div>
+        </div>
+        <div class="legend mt-24" id="legenda-categorias"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mt-24">
+    <div class="card-head">
+      <h3>Campanhas com maior arrecadação</h3>
+      <a class="btn btn-sm btn-outline" href="pendentes.html">Validar campanhas</a>
+    </div>
+    <div class="table-wrap table-flush">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Campanha</th>
+            <th>Categoria</th>
+            <th>Arrecadado</th>
+            <th>Apoiadores</th>
+            <th style="min-width:160px">Progresso</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-top">
+          <tr><td colspan="5"><div class="empty"><b>A carregar campanhas…</b>Aguarde um momento.</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="mt-24">
+    <div class="card card-pad">
+      <h4>Resumo do período</h4>
+      <p class="text-sm text-muted mb-0">O relatório inclui todas as doações confirmadas, o estado de cada campanha e a respectiva prestação de contas. Os dados podem ser exportados em CSV para análise em folha de cálculo.</p>
+    </div>
+  </div>
+</main>
+
+<script src="../assets/js/jquery.min.js"></script>
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/apoia.js?v=14"></script>
+<script src="../assets/js/admin.js?v=13"></script>
+</body>
+</html>
