@@ -9,9 +9,6 @@ class CampanhaService {
 
     private $dao;
 
-    /* Repete o último erro da base de dados, para o formulário poder informar o utilizador. */
-    public $ultimoErro = null;
-
     public function __construct() {
         $this->dao = new CampanhaDAO();
     }
@@ -44,14 +41,9 @@ class CampanhaService {
                 $provincia
             );
             if ($idCategoria === null) {
-                $resultado = $this->dao->criar($campanha);
-            } else {
-                $resultado = $this->dao->criarComCategoria($campanha, (int) $idCategoria);
+                return $this->dao->criar($campanha);
             }
-            if ($resultado === false) {
-                $this->ultimoErro = $this->dao->ultimoErro;
-            }
-            return $resultado;
+            return $this->dao->criarComCategoria($campanha, (int) $idCategoria);
         }
         return false;
     }
@@ -109,7 +101,7 @@ class CampanhaService {
             return false;
         }
 
-        $resultado = $this->dao->actualizarComCategoria(
+        return $this->dao->actualizarComCategoria(
             (int) $id,
             trim($titulo),
             trim($descricao),
@@ -119,10 +111,6 @@ class CampanhaService {
             $idCategoria === null ? null : (int) $idCategoria,
             "pendente"
         );
-        if ($resultado === false) {
-            $this->ultimoErro = $this->dao->ultimoErro;
-        }
-        return $resultado;
     }
 
     // DELETE compensatório: usado quando a campanha criada não consegue guardar o documento de suporte

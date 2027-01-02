@@ -36,6 +36,19 @@
         return 'Apoiador';
     }
 
+    function dataHoraTexto(valor) {
+        if (!valor) return '—';
+        const texto = String(valor).trim();
+        const m = texto.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
+        if (!m) return A.dataCurta(valor);
+        /* A API guarda os horários em Africa/Maputo (UTC+2); mostrar na hora local do dispositivo. */
+        const data = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + (m[6] || '00') + '+02:00');
+        if (isNaN(data.getTime())) return A.dataCurta(valor);
+        const dois = function (n) { return String(n).padStart(2, '0'); };
+        return dois(data.getDate()) + '/' + dois(data.getMonth() + 1) + '/' + data.getFullYear() +
+            ' às ' + dois(data.getHours()) + ':' + dois(data.getMinutes());
+    }
+
     /* =========================================================
        Painel do criador
        ========================================================= */
@@ -769,14 +782,13 @@
         const u = A.utilizador;
         if (!u) return;
 
-        if (u.tipo !== 'apoiador') {
+        if (!A.temFuncionalidade('Consultar doações e recibos')) {
             $alvo.html(
                 '<div class="empty mt-32">' +
-                    '<b>Histórico reservado a apoiadores</b>' +
-                    'A sua conta é de ' + A.esc(u.tipo) + '. As contribuições que recebe podem ser consultadas na prestação de contas de cada campanha.' +
+                    '<b>Funcionalidade não disponível</b>' +
+                    'A funcionalidade «Consultar doações e recibos» não está activa para o seu perfil.' +
                     '<div class="mt-16 flex gap-8" style="justify-content:center">' +
                         '<a class="btn btn-primary" href="explorar.html">Explorar campanhas</a>' +
-                        (u.tipo === 'criador' ? '<a class="btn btn-outline" href="prestacao-contas.html">Prestação de contas</a>' : '') +
                     '</div>' +
                 '</div>'
             );
@@ -796,10 +808,11 @@
                 opcoesMetodos += '<option value="' + A.esc(m.nome) + '">' + A.esc(m.nome) + '</option>';
             });
 
+            const pendentes = Number(est.pendentes) || 0;
             let linhas = '';
             if (doacoes.length === 0) {
                 linhas =
-                    '<tr><td colspan="6">' +
+                    '<tr><td colspan="7">' +
                         '<div class="empty">' +
                             '<b>Ainda não fez doações</b>' +
                             'Descubra campanhas validadas e apoie a primeira causa.' +
@@ -813,16 +826,26 @@
                     const visibilidade = doado.anonima
                         ? '<span class="badge badge-dark">Anónima</span>'
                         : '<span class="badge badge-primary">Pública</span>';
+                    const estadoDoacao = String(doado.estado || 'confirmada');
+                    const pagamento = doado.pagamento || {};
+                    let estadoHtml = A.badgeEstado(estadoDoacao);
+                    if (estadoDoacao === 'pendente') {
+                        estadoHtml += '<div class="text-xs text-muted mt-8">A aguardar confirmação no telemóvel</div>';
+                    } else if (estadoDoacao === 'falhada' && pagamento.mensagemFalha) {
+                        estadoHtml += '<div class="text-xs text-muted mt-8">' + A.esc(pagamento.mensagemFalha) + '</div>';
+                    }
+                    const recibo = estadoDoacao === 'confirmada'
+                        ? '<a class="btn btn-sm btn-outline" href="recibo.html?id=' + Number(doado.id) + '">' + A.icone('file') + 'Recibo</a>'
+                        : '<span class="text-muted text-sm">—</span>';
                     return (
                         '<tr data-metodo="' + A.esc(nomeMetodo) + '">' +
                             '<td>' + A.dataCurta(doado.data) + '</td>' +
                             '<td><a href="campanha.html?id=' + Number(camp.id) + '">' + A.esc(camp.titulo) + '</a></td>' +
                             '<td><b>' + A.mt2(doado.valor) + '</b></td>' +
                             '<td>' + A.esc(nomeMetodo) + '</td>' +
+                            '<td>' + estadoHtml + '</td>' +
                             '<td>' + visibilidade + '</td>' +
-                            '<td class="text-right">' +
-                                '<a class="btn btn-sm btn-outline" href="recibo.html?id=' + Number(doado.id) + '">' + A.icone('file') + 'Recibo</a>' +
-                            '</td>' +
+                            '<td class="text-right">' + recibo + '</td>' +
                         '</tr>'
                     );
                 }).join('');
@@ -831,7 +854,7 @@
             const html =
                 '<div class="stat-grid">' +
                     stat('Total doado', A.mt(est.total), 'Todas as contribuições', 'heart', '') +
-                    stat('Doações', A.numero(est.quantidade), 'Registos confirmados', 'wallet', 'blue') +
+                    stat('Doações', A.numero(est.quantidade), pendentes > 0 ? (pendentes + (pendentes === 1 ? ' pendente' : ' pendentes')) : 'Registos confirmados', 'wallet', 'blue') +
                     stat('Doação média', A.mt(est.media), 'Por contribuição', 'chart', 'amber') +
                     stat('Campanhas apoiadas', A.numero(campanhasApoiadas), 'Projectos diferentes', 'target', 'rose') +
                 '</div>' +
@@ -847,7 +870,7 @@
                         '<table class="table">' +
                             '<thead>' +
                                 '<tr>' +
-                                    '<th>Data</th><th>Campanha</th><th>Valor</th><th>Método</th><th>Visibilidade</th><th class="text-right">Recibo</th>' +
+                                    '<th>Data</th><th>Campanha</th><th>Valor</th><th>Método</th><th>Estado</th><th>Visibilidade</th><th class="text-right">Recibo</th>' +
                                 '</tr>' +
                             '</thead>' +
                             '<tbody id="tabela-doacoes">' + linhas + '</tbody>' +
@@ -881,7 +904,7 @@
                 });
                 $tbody.find('tr[data-filtro-vazio]').remove();
                 if (doacoes.length > 0 && $tbody.find('tr[data-metodo]:visible').length === 0) {
-                    $tbody.append('<tr data-filtro-vazio="1"><td colspan="6">' + vazio('Sem doações neste método', 'Escolha outro método de pagamento.') + '</td></tr>');
+                    $tbody.append('<tr data-filtro-vazio="1"><td colspan="7">' + vazio('Sem doações neste método', 'Escolha outro método de pagamento.') + '</td></tr>');
                 }
             });
         }).catch(function (erro) {
@@ -1035,9 +1058,9 @@
                 {
                     campo: 'passwordNova',
                     obrigatorio: true,
-                    minLen: 6,
+                    minLen: 8,
                     msgObrigatorio: 'Defina a nova password.',
-                    msg: 'A nova password deve ter pelo menos 6 caracteres.'
+                    msg: 'A nova password deve ter pelo menos 8 caracteres.'
                 },
                 {
                     campo: 'passwordConfirma',
@@ -1345,9 +1368,53 @@
         const $carregando = $('#recibo-carregando');
         const $erro = $('#recibo-erro');
         const $conteudo = $('#recibo-conteudo');
+        const $formEmail = $('#form-email-recibo');
+        const $emailDestino = $('#email-recibo-destino');
+        const $btnEmail = $('#btn-email-recibo');
 
+        $btnEmail.prop('disabled', true);
         $('#btn-imprimir').on('click', function () {
             window.print();
+        });
+
+        $('#modal-email-recibo').on('show.bs.modal', function () {
+            const emailConta = (A.utilizador && A.utilizador.email) ? String(A.utilizador.email) : '';
+            if (!$.trim(String($emailDestino.val() || '')) && emailConta) {
+                $emailDestino.val(emailConta);
+            }
+            A.limparErros($formEmail);
+        });
+
+        $formEmail.on('submit', function (e) {
+            e.preventDefault();
+            const $form = $(this);
+            const erros = A.validar($form, [
+                {
+                    campo: 'email',
+                    obrigatorio: true,
+                    email: true,
+                    maxLen: 255,
+                    msgObrigatorio: 'Indique o e-mail de destino.',
+                    msg: 'Indique um e-mail válido.'
+                }
+            ]);
+            if (A.temErros(erros)) {
+                A.mostrarErros($form, erros);
+                return;
+            }
+            A.limparErros($form);
+
+            const email = $.trim(String($emailDestino.val() || ''));
+            const $btn = $form.find('button[type="submit"]');
+            A.botaoOcupado($btn, true, 'A enviar…');
+            A.post('doacao', 'emailRecibo', { id: id, email: email }).then(function (res) {
+                A.botaoOcupado($btn, false);
+                A.fecharModal('#modal-email-recibo');
+                A.toast((res && res.mensagem) || 'Recibo enviado por e-mail.', 'success');
+            }).catch(function (erro) {
+                A.botaoOcupado($btn, false);
+                A.mostrarErroApi($form, erro);
+            });
         });
 
         function mostrarErro(mensagem) {
@@ -1365,64 +1432,99 @@
         A.get('doacao', 'recibo', { id: id }).then(function (d) {
             document.title = 'Recibo #' + Number(d.id) + ' — Apoia';
 
+            const numero = Number(d.id) || 0;
+            const ano = String(d.data || '').substring(0, 4) || String(new Date().getFullYear());
+            const codigo = 'REC-' + ano + '-' + String(numero).padStart(6, '0');
+            const estadoDoacao = String(d.estado || 'confirmada');
+            const pagamento = d.pagamento || {};
+            const anonima = !!d.anonima;
             const camp = d.campanha;
-            const campanhaHtml = camp
-                ? '<div class="strong">' + A.esc(camp.titulo) + '</div>' +
-                  '<a class="text-sm" href="campanha.html?id=' + Number(camp.id) + '">Ver página da campanha</a>'
-                : '<div class="strong">Campanha #' + Number(d.idCampanha) + '</div>';
 
-            const estadoBadge = d.estado === 'confirmada'
-                ? '<span class="badge badge-success">Confirmada</span>'
-                : '<span class="badge badge-dark">' + A.esc(capitalizar(d.estado || '')) + '</span>';
+            const item = function (rotulo, valorHtml, extra) {
+                return '<div class="recibo-item">' +
+                    '<div class="recibo-rotulo">' + A.esc(rotulo) + '</div>' +
+                    '<div class="recibo-valor">' + valorHtml + (extra ? '<small>' + A.esc(extra) + '</small>' : '') + '</div>' +
+                    '</div>';
+            };
 
-            const anonima = d.anonima
-                ? '<span class="badge badge-dark mt-8">Doação anónima</span>'
-                : '';
+            const itens = [];
+            itens.push(item(
+                'Doador',
+                A.esc(d.doadorNome || 'Apoiador'),
+                anonima ? 'Contribuição exibida como anónima na página pública' : ''
+            ));
+            itens.push(item(
+                'Método de pagamento',
+                A.esc(d.metodoNome || (d.metodo && d.metodo.nome) || '—')
+            ));
+            itens.push(
+                '<div class="recibo-item recibo-item-largo">' +
+                    '<div class="recibo-rotulo">Campanha</div>' +
+                    '<div class="recibo-valor">' +
+                        (camp
+                            ? '<b>' + A.esc(camp.titulo) + '</b><br>' +
+                              '<a class="recibo-link-campanha" href="campanha.html?id=' + Number(camp.id) + '">Ver página da campanha</a>'
+                            : '<b>Campanha #' + Number(d.idCampanha) + '</b>') +
+                    '</div>' +
+                '</div>'
+            );
+            itens.push(item('Data da doação', A.esc(dataHoraTexto(d.data))));
+            if (pagamento.telefoneFormatado) {
+                itens.push(item('Telefone', A.esc(pagamento.telefoneFormatado)));
+            }
+            if (pagamento.pagoEm) {
+                itens.push(item('Pagamento confirmado em', A.esc(dataHoraTexto(pagamento.pagoEm))));
+            }
+
+            let aviso = '';
+            if (estadoDoacao === 'falhada') {
+                aviso = '<div class="recibo-aviso falha">' + A.icone('alert') +
+                    '<div><b>Pagamento não concluído</b>' +
+                    A.esc(pagamento.mensagemFalha || 'O pagamento não foi confirmado e o valor não foi contabilizado.') +
+                    '</div></div>';
+            } else if (estadoDoacao === 'pendente') {
+                aviso = '<div class="recibo-aviso pendente">' + A.icone('clock') +
+                    '<div><b>Pagamento em confirmação</b>' +
+                    'O pagamento ainda está a ser confirmado no telemóvel. Este recibo será actualizado quando o pagamento for concluído.' +
+                    '</div></div>';
+            }
+
+            const estadoBadge = A.badgeEstado(estadoDoacao);
+            const anonimaBadge = anonima ? '<span class="badge badge-dark">Doação anónima</span>' : '';
 
             $conteudo.html(
-                '<div class="flex-between gap-16 flex-wrap">' +
-                    '<div>' +
-                        '<div class="footer-brand"><span class="brand-mark">A</span> Apoia</div>' +
-                        '<p class="text-sm text-muted mb-0">Plataforma de Financiamento Colectivo</p>' +
+                '<div class="recibo-topo">' +
+                    '<div class="recibo-marca">' +
+                        '<span class="brand-mark">A</span>' +
+                        '<div><b>Apoia</b><span>Plataforma de Financiamento Colectivo</span></div>' +
                     '</div>' +
-                    '<div class="text-right">' +
-                        '<b>Recibo #' + Number(d.id) + '</b>' +
-                        '<div class="text-sm text-muted">' + A.dataCurta(d.data) + '</div>' +
-                    '</div>' +
-                '</div>' +
-                '<hr>' +
-                '<div class="grid grid-2">' +
-                    '<div>' +
-                        '<div class="text-xs text-muted strong label-caps">Doador</div>' +
-                        '<div class="strong">' + A.esc(d.doadorNome || 'Apoiador') + '</div>' +
-                        anonima +
-                    '</div>' +
-                    '<div class="text-right">' +
-                        '<div class="text-xs text-muted strong label-caps">Método</div>' +
-                        '<div class="strong">' + A.esc(d.metodoNome || '—') + '</div>' +
+                    '<div class="recibo-identidade">' +
+                        '<div class="recibo-tipo">Recibo de doação</div>' +
+                        '<h2>#' + A.esc(String(numero).padStart(6, '0')) + '</h2>' +
+                        '<div class="recibo-codigo">' + A.esc(codigo) + ' · ' + A.esc(dataHoraTexto(d.data)) + '</div>' +
                     '</div>' +
                 '</div>' +
-                '<hr>' +
-                '<div>' +
-                    '<div class="text-xs text-muted strong label-caps">Campanha</div>' +
-                    campanhaHtml +
-                '</div>' +
-                '<hr>' +
-                '<div class="flex-between">' +
-                    '<span class="text-muted">Valor da contribuição</span>' +
-                    '<b style="font-size:1.6rem">' + A.mt2(d.valor) + '</b>' +
-                '</div>' +
-                '<div class="flex-between mt-8">' +
-                    '<span class="text-muted">Estado</span>' +
-                    estadoBadge +
-                '</div>' +
-                '<hr>' +
-                '<p class="text-xs text-muted mb-0">Documento gerado electronicamente pela plataforma Apoia para fins de comprovativo interno. Não constitui comprovativo fiscal de pagamento.</p>'
+                '<div class="recibo-corpo">' +
+                    '<div class="recibo-dados">' + itens.join('') + '</div>' +
+                    '<div class="recibo-valor-box">' +
+                        '<div>' +
+                            '<div class="recibo-rotulo">Valor da contribuição</div>' +
+                            '<div class="recibo-estado-linha">' + estadoBadge + anonimaBadge + '</div>' +
+                        '</div>' +
+                        '<div class="recibo-montante">' + A.mt2(d.valor) + '</div>' +
+                    '</div>' +
+                    aviso +
+                    '<div class="recibo-rodape">' +
+                        '<div><b>Comprovativo interno</b><br>Documento gerado electronicamente pela plataforma Apoia para fins de comprovativo interno. Não constitui comprovativo fiscal de pagamento.</div>' +
+                        '<div class="recibo-rodape-direita"><b>' + A.esc(codigo) + '</b><br>Emitido electronicamente</div>' +
+                    '</div>' +
+                '</div>'
             );
 
             $carregando.addClass('oculto');
             $erro.addClass('oculto');
             $conteudo.removeClass('oculto');
+            $btnEmail.prop('disabled', false);
         }).catch(function (erro) {
             const mensagem = (erro && erro.status === 404)
                 ? 'Recibo não encontrado.'

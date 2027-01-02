@@ -18,14 +18,43 @@ function exigirCsrfApi() {
     }
 }
 
-function exigirPostApi() {
-    if (($_SERVER["REQUEST_METHOD"] ?? "GET") !== "POST") {
-        falha("Método não permitido. Use POST para esta acção.", 405);
-    }
+function versaoPasswordApi($hash) {
+    return hash("sha256", (string) $hash);
 }
 
 function utilizadorApi() {
-    return isset($_SESSION["utilizador"]) ? $_SESSION["utilizador"] : null;
+    if (!isset($_SESSION["utilizador"]) || !is_array($_SESSION["utilizador"])) {
+        return null;
+    }
+
+    static $verificado = false;
+    static $utilizador = null;
+    if ($verificado) {
+        return $utilizador;
+    }
+    $verificado = true;
+
+    $agora = time();
+    $ultimoAcesso = (int) ($_SESSION["ultimoAcesso"] ?? 0);
+    if ($ultimoAcesso > 0 && ($agora - $ultimoAcesso) > 7200) {
+        limparSessaoApi();
+        return null;
+    }
+
+    $id = (int) ($_SESSION["utilizador"]["id"] ?? 0);
+    $conta = $id > 0 ? (new UtilizadorService())->buscarPorId($id) : null;
+    if ($conta === null
+        || $conta->getEstado() !== "activo"
+        || !isset($_SESSION["sessaoVersao"])
+        || !hash_equals((string) $_SESSION["sessaoVersao"], versaoPasswordApi($conta->getPassword()))) {
+        limparSessaoApi();
+        return null;
+    }
+
+    $_SESSION["ultimoAcesso"] = $agora;
+    $_SESSION["utilizador"] = dadosSessaoApi($conta);
+    $utilizador = $_SESSION["utilizador"];
+    return $utilizador;
 }
 
 function exigirLoginApi() {
@@ -39,6 +68,22 @@ function exigirTipoApi(array $tipos) {
     $u = utilizadorApi();
     if (!in_array($u["tipo"], $tipos, true)) {
         falha("Acesso negado. Esta acção não está disponível para o seu perfil.", 403);
+    }
+}
+
+function utilizadorTemFuncionalidadeApi($nome) {
+    $u = utilizadorApi();
+    if ($u === null) {
+        return false;
+    }
+    $service = new PerfilService();
+    return $service->tipoTemFuncionalidade($u["tipo"], $nome);
+}
+
+function exigirFuncionalidadeApi($nome) {
+    exigirLoginApi();
+    if (!utilizadorTemFuncionalidadeApi($nome)) {
+        falha("Acesso negado. A funcionalidade «" . $nome . "» não está activa para o seu perfil.", 403);
     }
 }
 
@@ -66,6 +111,8 @@ function dadosSessaoApi(Utilizador $utilizador) {
         $idPapel = $utilizador->getIdApoiador();
     }
 
+    $funcionalidades = (new PerfilService())->funcionalidadesDoTipo($tipo);
+
     return [
         "id" => (int) $utilizador->getIdUtilizador(),
         "idPapel" => (int) $idPapel,
@@ -75,6 +122,7 @@ function dadosSessaoApi(Utilizador $utilizador) {
         "iniciais" => iniciaisApi($utilizador->getNome()),
         "estado" => $utilizador->getEstado(),
         "dataRegisto" => $utilizador->getDataRegisto(),
+        "funcionalidades" => $funcionalidades,
     ];
 }
 
@@ -83,17 +131,21 @@ function iniciarSessaoApi(Utilizador $utilizador) {
         session_regenerate_id(true);
     }
     $_SESSION["utilizador"] = dadosSessaoApi($utilizador);
+    $_SESSION["sessaoVersao"] = versaoPasswordApi($utilizador->getPassword());
+    $_SESSION["ultimoAcesso"] = time();
 }
 
 function actualizarSessaoApi(Utilizador $utilizador) {
-    if (utilizadorApi() !== null) {
+    if (isset($_SESSION["utilizador"])) {
         $_SESSION["utilizador"] = dadosSessaoApi($utilizador);
+        $_SESSION["sessaoVersao"] = versaoPasswordApi($utilizador->getPassword());
+        $_SESSION["ultimoAcesso"] = time();
     }
 }
 
 function limparSessaoApi() {
     $_SESSION = [];
     if (session_status() === PHP_SESSION_ACTIVE) {
-        session_destroy();
+        session_regenerate_id(true);
     }
 }

@@ -2,6 +2,7 @@
 class PrestacaoApiController {
     public function listar($dados) {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_PRESTACAO);
         $u = utilizadorApi();
         $idCriador = (int) $u["idPapel"];
 
@@ -54,6 +55,7 @@ class PrestacaoApiController {
 
     public function criar($dados) {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_PRESTACAO);
         $u = utilizadorApi();
         $idCampanha = inteiro($dados, "idCampanha", 0);
         $campanha = $idCampanha > 0 ? (new CampanhaService())->buscarPorId($idCampanha) : null;
@@ -73,6 +75,13 @@ class PrestacaoApiController {
             falha("A data da despesa não pode ser futura.", 422, ["data" => "Data futura não permitida."]);
         }
 
+        $ficheiros = normalizarFicheiros("comprovativo");
+        if (count($ficheiros) > ANEXO_MAX_POR_PEDIDO) {
+            falha("Pode enviar no máximo " . ANEXO_MAX_POR_PEDIDO . " comprovativos por pedido.", 422, [
+                "comprovativo" => "Máximo de " . ANEXO_MAX_POR_PEDIDO . " ficheiros.",
+            ]);
+        }
+
         try {
             $idPrestacao = (new PrestacaoContasService())->registar($idCampanha, $descricao, $valor, $data);
         } catch (Exception $ex) {
@@ -84,7 +93,7 @@ class PrestacaoApiController {
         }
 
         $avisos = [];
-        foreach (normalizarFicheiros("comprovativo") as $ficheiro) {
+        foreach ($ficheiros as $ficheiro) {
             $erro = guardarAnexo($ficheiro, $idCampanha, $idPrestacao, "comprovativo");
             if ($erro !== null) {
                 $avisos[] = $erro;
@@ -96,6 +105,7 @@ class PrestacaoApiController {
 
     public function apagar($dados) {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_PRESTACAO);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         $prestacao = $id > 0 ? (new PrestacaoContasService())->buscarPorId($id) : null;

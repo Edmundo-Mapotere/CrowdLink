@@ -1,6 +1,10 @@
+# Configuração local com segredos (ex.: chave Resend, chave ePay)
+/backend/config/*.local.php
+
 # Ficheiros gerados em runtime (uploads de utilizadores)
 /backend/uploads/*
 !/backend/uploads/.gitkeep
+!/backend/uploads/.htaccess
 !/backend/uploads/campanhas/
 /backend/uploads/campanhas/*
 !/backend/uploads/campanhas/.gitkeep

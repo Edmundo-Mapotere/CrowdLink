@@ -41,8 +41,12 @@ class DoacaoDAO {
             ]);
             $id = $this->db->lastInsertId();
 
-            $stmt = $this->db->prepare("update campanha set valorArrecadado = valorArrecadado + ? where idCampanha = ?");
-            $stmt->execute([(float) $doacao->getValor(), (int) $doacao->getIdCampanha()]);
+            /* Doações online entram como pendentes e só creditam a campanha depois
+               de o pagamento ser confirmado pelo provedor. */
+            if ($doacao->getEstado() === 'confirmada') {
+                $stmt = $this->db->prepare("update campanha set valorArrecadado = valorArrecadado + ? where idCampanha = ?");
+                $stmt->execute([(float) $doacao->getValor(), (int) $doacao->getIdCampanha()]);
+            }
 
             $this->db->commit();
             return (int) $id;
@@ -64,28 +68,30 @@ class DoacaoDAO {
         return $this->montarDoacao($rs);
     }
 
+    /* Listagem pública: apenas doações confirmadas (pagamentos pendentes ou falhados não contam). */
     public function porCampanha($idCampanha) {
-        $stmt = $this->db->prepare("select * from doacao where idCampanha = ? order by data desc");
+        $stmt = $this->db->prepare("select * from doacao where idCampanha = ? and estado = 'confirmada' order by data desc, idDoacao desc");
         $stmt->execute([(int) $idCampanha]);
         return $this->listar($stmt);
     }
 
+    /* Histórico do apoiador inclui pagamentos pendentes/falhados para poder acompanhar o estado. */
     public function porApoiador($idApoiador) {
-        $stmt = $this->db->prepare("select * from doacao where idApoiador = ? order by data desc");
+        $stmt = $this->db->prepare("select * from doacao where idApoiador = ? order by data desc, idDoacao desc");
         $stmt->execute([(int) $idApoiador]);
         return $this->listar($stmt);
     }
 
     public function contarApoiadoresPorCampanha($idCampanha) {
         $sql = "select count(distinct idApoiador) from doacao
-                where idCampanha = ? and estado <> 'reembolsada'";
+                where idCampanha = ? and estado = 'confirmada'";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([(int) $idCampanha]);
         return (int) $stmt->fetchColumn();
     }
 
     public function contarApoiadores() {
-        $sql = "select count(distinct idApoiador) from doacao where estado <> 'reembolsada'";
+        $sql = "select count(distinct idApoiador) from doacao where estado = 'confirmada'";
         return (int) $this->db->query($sql)->fetchColumn();
     }
 
@@ -111,7 +117,7 @@ class DoacaoDAO {
     public function contarApoiadoresPorCriador($idCriador) {
         $sql = "select count(distinct d.idApoiador) from doacao d
                 inner join campanha c on c.idCampanha = d.idCampanha
-                where c.idCriador = ? and d.estado <> 'reembolsada'";
+                where c.idCriador = ? and d.estado = 'confirmada'";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([(int) $idCriador]);
         return (int) $stmt->fetchColumn();
@@ -148,6 +154,12 @@ class DoacaoDAO {
         $stmt = $this->db->prepare($sql);
         $stmt->execute($parametros);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /* Marca como falhada uma doação pendente que não chegou a gerar pagamento. */
+    public function marcarFalhada($idDoacao) {
+        $stmt = $this->db->prepare("update doacao set estado = 'falhada' where idDoacao = ? and estado = 'pendente'");
+        return $stmt->execute([(int) $idDoacao]);
     }
 
     /* Só aceita doações se a campanha estiver aprovada e o prazo não tiver terminado. */

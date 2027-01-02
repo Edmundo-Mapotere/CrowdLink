@@ -1,0 +1,10 @@
+# Cabeçalhos de segurança básicos e protecção de ficheiros sensíveis.
+Options -Indexes
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+</IfModule>
+<FilesMatch "^\.(?:git|gitignore|env|htaccess)">
+    Require all denied
+</FilesMatch>

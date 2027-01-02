@@ -21,11 +21,15 @@ USE apoia;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS perfil_funcionalidade;
+DROP TABLE IF EXISTS funcionalidade;
+DROP TABLE IF EXISTS perfil;
 DROP TABLE IF EXISTS anexo;
 DROP TABLE IF EXISTS prestacao_contas;
 DROP TABLE IF EXISTS campanha_categoria;
 DROP TABLE IF EXISTS comentario;
 DROP TABLE IF EXISTS validacao;
+DROP TABLE IF EXISTS pagamento;
 DROP TABLE IF EXISTS doacao;
 DROP TABLE IF EXISTS notificacao;
 DROP TABLE IF EXISTS campanha;
@@ -89,6 +93,39 @@ CREATE TABLE apoiador (
   PRIMARY KEY (idApoiador),
   CONSTRAINT fk_apoiador_utilizador
     FOREIGN KEY (idApoiador) REFERENCES utilizador (idUtilizador)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------
+-- Perfis e funcionalidades (catálogo de configuração)
+-- ---------------------------------------------------------
+CREATE TABLE perfil (
+  idPerfil INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(80) NOT NULL,
+  descricao VARCHAR(255) NULL,
+  criadoEm TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (idPerfil),
+  UNIQUE KEY uq_perfil_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE funcionalidade (
+  idFuncionalidade INT NOT NULL AUTO_INCREMENT,
+  nome VARCHAR(100) NOT NULL,
+  descricao VARCHAR(255) NULL,
+  PRIMARY KEY (idFuncionalidade),
+  UNIQUE KEY uq_funcionalidade_nome (nome)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE perfil_funcionalidade (
+  idPerfil INT NOT NULL,
+  idFuncionalidade INT NOT NULL,
+  PRIMARY KEY (idPerfil, idFuncionalidade),
+  KEY idx_pf_funcionalidade (idFuncionalidade),
+  CONSTRAINT fk_pf_perfil
+    FOREIGN KEY (idPerfil) REFERENCES perfil (idPerfil)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_pf_funcionalidade
+    FOREIGN KEY (idFuncionalidade) REFERENCES funcionalidade (idFuncionalidade)
     ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -176,6 +213,7 @@ CREATE TABLE doacao (
   KEY idx_doacao_apoiador (idApoiador),
   KEY idx_doacao_campanha (idCampanha),
   KEY idx_doacao_metodo (idMetodoPagamento),
+  KEY idx_doacao_estado (estado),
   CONSTRAINT fk_doacao_apoiador
     FOREIGN KEY (idApoiador) REFERENCES apoiador (idApoiador)
     ON DELETE RESTRICT ON UPDATE CASCADE,
@@ -185,6 +223,32 @@ CREATE TABLE doacao (
   CONSTRAINT fk_doacao_metodo
     FOREIGN KEY (idMetodoPagamento) REFERENCES metodo_pagamento (idMetodoPagamento)
     ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pagamentos online (ePay / mobile money) associados a cada doação.
+CREATE TABLE pagamento (
+  idPagamento INT NOT NULL AUTO_INCREMENT,
+  idDoacao INT NOT NULL,
+  provedor VARCHAR(30) NOT NULL DEFAULT 'epay',
+  referenciaExterna VARCHAR(255) NOT NULL,
+  idTransacao VARCHAR(120) NULL,
+  metodo VARCHAR(20) NULL,
+  telefone VARCHAR(20) NULL,
+  estado VARCHAR(20) NOT NULL DEFAULT 'pendente',
+  paymentUrl TEXT NULL,
+  codigoFalha VARCHAR(60) NULL,
+  mensagemFalha TEXT NULL,
+  criadoEm DATETIME NOT NULL,
+  actualizadoEm DATETIME NOT NULL,
+  pagoEm DATETIME NULL,
+  PRIMARY KEY (idPagamento),
+  UNIQUE KEY uq_pagamento_doacao (idDoacao),
+  UNIQUE KEY uq_pagamento_referencia (referenciaExterna),
+  UNIQUE KEY uq_pagamento_transacao (idTransacao),
+  KEY idx_pagamento_estado (estado),
+  CONSTRAINT fk_pagamento_doacao
+    FOREIGN KEY (idDoacao) REFERENCES doacao (idDoacao)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE validacao (
@@ -260,6 +324,28 @@ CREATE TABLE anexo (
 -- ---------------------------------------------------------
 -- Dados de referência
 -- ---------------------------------------------------------
+INSERT INTO perfil (idPerfil, nome, descricao) VALUES
+  (1, 'Administrador', 'Gestão da plataforma, validação de campanhas e configuração.'),
+  (2, 'Criador', 'Cria campanhas e apresenta a prestação de contas.'),
+  (3, 'Apoiador', 'Explora campanhas e contribui com doações.');
+
+INSERT INTO funcionalidade (idFuncionalidade, nome, descricao) VALUES
+  (1, 'Aceder à plataforma', 'Autenticação, conta e recuperação de password.'),
+  (2, 'Explorar campanhas', 'Consultar campanhas publicadas e os seus detalhes.'),
+  (3, 'Contribuir para campanhas', 'Efectuar doações e escolher o método de pagamento.'),
+  (4, 'Consultar doações e recibos', 'Histórico de doações, recibos e envio por e-mail.'),
+  (5, 'Criar e gerir campanhas', 'Submeter campanhas, editar e acompanhar o estado.'),
+  (6, 'Submeter prestação de contas', 'Registar despesas e anexar documentos de suporte.'),
+  (7, 'Validar campanhas', 'Aprovar, rejeitar e suspender campanhas.'),
+  (8, 'Gerir utilizadores', 'Consultar, bloquear, activar e remover contas.'),
+  (9, 'Consultar relatórios', 'Ver indicadores de arrecadação e desempenho.'),
+  (10, 'Gerir perfis e funcionalidades', 'Criar perfis e associar funcionalidades do catálogo.');
+
+INSERT INTO perfil_funcionalidade (idPerfil, idFuncionalidade) VALUES
+  (1, 1), (1, 2), (1, 3), (1, 4), (1, 5), (1, 6), (1, 7), (1, 8), (1, 9), (1, 10),
+  (2, 1), (2, 2), (2, 5), (2, 6),
+  (3, 1), (3, 2), (3, 3), (3, 4);
+
 INSERT INTO categoria (idCategoria, nome) VALUES
   (1, 'Saúde'),
   (2, 'Educação'),
@@ -283,12 +369,9 @@ INSERT INTO metodo_pagamento (idMetodoPagamento, nome, activo) VALUES
   (4, 'Cartão', 1);
 
 -- ---------------------------------------------------------
--- Contas iniciais
---   Administrador: admin@apoia.mz / admin123
---   Criadores:      criador@apoia.mz, codemaputo@apoia.mz,
---                   escola@apoia.mz, centro@apoia.mz / criador123
---   Apoiadores:     ana@apoia.mz, carlos@apoia.mz,
---                   fatima@apoia.mz / apoiador123
+-- Contas iniciais de demonstração.
+-- As passwords são armazenadas apenas como hash bcrypt e não são
+-- documentadas neste ficheiro.
 -- ---------------------------------------------------------
 INSERT INTO utilizador (idUtilizador, nome, email, password, estado, dataRegisto) VALUES
   (1, 'Administrador Apoia', 'admin@apoia.mz', '$2y$10$yIchd3N..0ha3HbUfK6ble8FJLI.G6DKxZg9QeauimjVt/ARW5q82', 'activo', '2026-10-01'),

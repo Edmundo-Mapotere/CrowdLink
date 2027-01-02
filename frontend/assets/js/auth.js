@@ -13,7 +13,7 @@
         'index.html', 'explorar.html', 'campanha.html',
         'painel.html', 'nova-campanha.html', 'editar-campanha.html',
         'minhas-doacoes.html', 'perfil.html', 'prestacao-contas.html', 'recibo.html',
-        'admin/pendentes.html', 'admin/publicadas.html', 'admin/validar.html', 'admin/utilizadores.html', 'admin/relatorios.html'
+        'admin/pendentes.html', 'admin/publicadas.html', 'admin/validar.html', 'admin/utilizadores.html', 'admin/perfis.html', 'admin/relatorios.html'
     ];
 
     function nextSeguro() {
@@ -65,9 +65,7 @@
                 {
                     campo: 'password',
                     obrigatorio: true,
-                    minLen: 6,
-                    msgObrigatorio: 'Indique a sua password.',
-                    msg: 'A password deve ter pelo menos 6 caracteres.'
+                    msgObrigatorio: 'Indique a sua password.'
                 }
             ]);
 
@@ -132,9 +130,9 @@
                 {
                     campo: 'password',
                     obrigatorio: true,
-                    minLen: 6,
+                    minLen: 8,
                     msgObrigatorio: 'Defina uma password.',
-                    msg: 'A password deve ter pelo menos 6 caracteres.'
+                    msg: 'A password deve ter pelo menos 8 caracteres.'
                 },
                 {
                     campo: 'termos',
@@ -198,31 +196,18 @@
 
             A.limparErros($form);
             const $btn = $form.find('button[type="submit"]');
-            A.botaoOcupado($btn, true, 'A preparar o link…');
+            A.botaoOcupado($btn, true, 'A enviar…');
 
             A.post('auth', 'recuperarPassword', {
                 email: $.trim($form.find('[name="email"]').val())
             }).then(function (res) {
                 A.botaoOcupado($btn, false);
-                const mensagem = (res && res.mensagem) || 'Se existir uma conta activa com este e-mail, foi gerado um link para redefinir a password.';
+                const mensagem = (res && res.mensagem) || 'Se existir uma conta activa com este e-mail, receberá instruções para redefinir a password.';
 
                 let html =
                     '<div class="alert alert-info">' + A.icone('send') +
                         '<div><b>Pedido recebido</b>' + A.esc(mensagem) + '</div>' +
                     '</div>';
-
-                if (res && res.linkRecuperacao) {
-                    const minutos = Number(res.expiraEmMinutos) || 30;
-                    html +=
-                        '<div class="alert alert-warning">' + A.icone('alert') +
-                            '<div><b>Link de recuperação (ambiente local)</b>' +
-                                'O envio de e-mail não está configurado neste servidor. ' +
-                                'Use o botão abaixo para definir uma nova password. ' +
-                                'O link é válido por ' + minutos + ' minutos e só pode ser usado uma vez.' +
-                            '</div>' +
-                        '</div>' +
-                        '<a class="btn btn-primary btn-block" id="btn-abrir-recuperacao" href="' + A.esc(res.linkRecuperacao) + '">Definir nova password</a>';
-                }
 
                 html += '<button class="btn btn-outline btn-block mt-8" type="button" id="btn-outro-email">Usar outro e-mail</button>';
 
@@ -284,9 +269,9 @@
                 {
                     campo: 'passwordNova',
                     obrigatorio: true,
-                    minLen: 6,
+                    minLen: 8,
                     msgObrigatorio: 'Defina uma nova password.',
-                    msg: 'A password deve ter pelo menos 6 caracteres.'
+                    msg: 'A password deve ter pelo menos 8 caracteres.'
                 },
                 {
                     campo: 'passwordConfirma',

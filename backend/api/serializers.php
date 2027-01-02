@@ -48,12 +48,29 @@ function metodoApi($id) {
     }
     if (!array_key_exists($id, $cache)) {
         $metodo = (new MetodoPagamentoDAO())->buscarPorId($id);
-        $cache[$id] = $metodo === null ? null : [
-            "id" => (int) $metodo->getIdMetodoPagamento(),
-            "nome" => $metodo->getNome(),
-        ];
+        $cache[$id] = $metodo === null ? null : metodoPagamentoApi($metodo);
     }
     return $cache[$id];
+}
+
+function pagamentoApi(Pagamento $pagamento) {
+    return [
+        "id" => (int) $pagamento->getIdPagamento(),
+        "idDoacao" => (int) $pagamento->getIdDoacao(),
+        "provedor" => $pagamento->getProvedor(),
+        "estado" => $pagamento->getEstado(),
+        "metodo" => $pagamento->getMetodo(),
+        "metodoNome" => pagamentoNomeMetodo($pagamento->getMetodo()),
+        "telefone" => $pagamento->getTelefone(),
+        "telefoneFormatado" => $pagamento->getTelefone() === null ? null : pagamentoFormatarTelefone($pagamento->getTelefone()),
+        "url" => $pagamento->getPaymentUrl(),
+        "codigoFalha" => $pagamento->getCodigoFalha(),
+        "mensagemFalha" => $pagamento->getMensagemFalha(),
+        "criadoEm" => $pagamento->getCriadoEm(),
+        "actualizadoEm" => $pagamento->getActualizadoEm(),
+        "pagoEm" => $pagamento->getPagoEm(),
+        "simulado" => $pagamento->getProvedor() === "simulado",
+    ];
 }
 
 function fotoUrlApi($idCampanha) {
@@ -160,12 +177,11 @@ function campanhaApi(Campanha $campanha, array $opcoes = []) {
         "estado" => $campanha->getEstado(),
         "provincia" => $campanha->getProvincia(),
         "categoria" => $categoria,
-        "criador" => $criador === null ? null : [
+        "criador" => $criador === null ? null : array_merge([
             "id" => (int) $criador->getIdUtilizador(),
             "nome" => $criador->getNome(),
-            "email" => $criador->getEmail(),
             "iniciais" => iniciaisApi($criador->getNome()),
-        ],
+        ], !empty($opcoes["comEmailCriador"]) ? ["email" => $criador->getEmail()] : []),
         "apoiadores" => apoiadoresApi($id),
         "foto" => fotoUrlApi($id),
         "thumb" => (($id - 1) % 8) + 1,
@@ -299,7 +315,6 @@ function doacaoApi(Doacao $doacao, array $opcoes = []) {
 
     return [
         "id" => (int) $doacao->getIdDoacao(),
-        "idApoiador" => (int) $doacao->getIdApoiador(),
         "idCampanha" => (int) $doacao->getIdCampanha(),
         "idMetodoPagamento" => (int) $doacao->getIdMetodoPagamento(),
         "valor" => (float) $doacao->getValor(),

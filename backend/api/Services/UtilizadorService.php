@@ -77,17 +77,16 @@ class UtilizadorService {
         return $this->dao->atualizarPassword($id, $hash);
     }
 
-    // Recuperação de password: gera um link de uso único para contas activas
+    // Recuperação de password: gera um link de uso único para contas activas e envia-o por e-mail
     public function solicitarRecuperacaoPassword($email, $urlBase) {
-        $generico = ["link" => null, "enviado" => false, "expiraEmMinutos" => null];
         $email = trim((string) $email);
         if (!$this->emailObrigatorio($email)) {
-            return $generico;
+            return false;
         }
 
         $utilizador = $this->dao->buscarPorEmail($email);
         if ($utilizador === null || $utilizador->getEstado() !== "activo") {
-            return $generico;
+            return false;
         }
 
         $minutos = max(5, (int) configRecuperacao("validadeMinutos", 30));
@@ -96,17 +95,12 @@ class UtilizadorService {
         $expiraEm = date("Y-m-d H:i:s", time() + $minutos * 60);
 
         if (!$this->dao->substituirTokenRecuperacao((int) $utilizador->getIdUtilizador(), $tokenHash, $expiraEm)) {
-            return $generico;
+            return false;
         }
 
         $link = rtrim((string) $urlBase, "/") . "/frontend/redefinir-password.html?token=" . rawurlencode($token);
-        $entrega = enviarEmailRecuperacaoPassword($utilizador->getNome(), $utilizador->getEmail(), $link, $minutos);
-
-        return [
-            "link" => !empty($entrega["exporLink"]) ? $link : null,
-            "enviado" => !empty($entrega["enviado"]),
-            "expiraEmMinutos" => $minutos,
-        ];
+        enviarEmailRecuperacaoPassword($utilizador->getNome(), $utilizador->getEmail(), $link, $minutos);
+        return true;
     }
 
     public function validarTokenRecuperacao($token) {

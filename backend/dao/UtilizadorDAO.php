@@ -85,6 +85,13 @@ class UtilizadorDAO {
         return $this->montarUtilizador($rs);
     }
 
+    /* Garante um registo de apoiador para permitir doações de criadores ou administradores.
+       O papel principal da conta mantém-se (administrador/criador têm prioridade na leitura). */
+    public function garantirApoiador($id) {
+        $stmt = $this->db->prepare("insert ignore into apoiador (idApoiador) values (?)");
+        return $stmt->execute([(int) $id]);
+    }
+
     public function getAll($pesquisa = null) {
         $sql = $this->sqlBase;
         $parametros = [];

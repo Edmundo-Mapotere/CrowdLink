@@ -131,19 +131,23 @@ class CampanhaApiController {
             falha("Esta campanha não está disponível publicamente.", 403);
         }
 
-        $base = campanhaApi($campanha, ["comHistorico" => true]);
+        $base = campanhaApi($campanha, [
+            "comHistorico" => $admin || $proprietario,
+            "comEmailCriador" => $admin,
+        ]);
         $base["anexos"] = array_map("anexoApi", $this->anexos->listarPorCampanha($id));
         $base["doacoes"] = array_map("doacaoApi", $this->doacoes->listarPorCampanha($id));
         $base["prestacoes"] = array_map(function ($prestacao) {
             return prestacaoApi($prestacao);
         }, (new PrestacaoContasService())->listarPorCampanha($id));
         $base["totalUtilizado"] = (new PrestacaoContasService())->totalUtilizado($id);
-        $base["metodos"] = array_map(function ($metodo) {
-            return [
-                "id" => (int) $metodo->getIdMetodoPagamento(),
-                "nome" => $metodo->getNome(),
-            ];
-        }, (new MetodoPagamentoDAO())->getAll());
+        $base["metodos"] = array_map("metodoPagamentoApi", (new MetodoPagamentoDAO())->getAll());
+        $modoPagamento = pagamentoModoPublico();
+        $base["pagamentos"] = [
+            "modo" => $modoPagamento,
+            "simulado" => $modoPagamento === "simulado",
+            "onlineDisponivel" => $modoPagamento !== "indisponivel",
+        ];
 
         $relacionadas = [];
         foreach ($this->campanhas->listar() as $outra) {
@@ -164,13 +168,18 @@ class CampanhaApiController {
         });
         $base["relacionadas"] = array_map("campanhaApi", array_slice($relacionadas, 0, 3));
 
+        $funcContribuir = $u !== null && utilizadorTemFuncionalidadeApi(PerfilService::FUNC_CONTRIBUIR);
+        $funcCampanhas = $u !== null && utilizadorTemFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS);
+        $funcPrestacao = $u !== null && utilizadorTemFuncionalidadeApi(PerfilService::FUNC_PRESTACAO);
+        $funcValidar = $u !== null && utilizadorTemFuncionalidadeApi(PerfilService::FUNC_VALIDAR);
+
         $base["permissoes"] = [
-            "podeDoar" => $u !== null && $u["tipo"] === "apoiador" && aceitaDoacoesApi($campanha),
-            "podeEditar" => $proprietario && in_array($campanha->getEstado(), ["pendente", "rejeitada"], true),
-            "podeValidar" => $admin && $campanha->getEstado() === "pendente",
-            "podeSuspender" => $admin && in_array($campanha->getEstado(), ["aprovada", "encerrada"], true),
-            "podeEncerrar" => ($admin || $proprietario) && $campanha->getEstado() === "aprovada",
-            "podeGerirContas" => $proprietario && in_array($campanha->getEstado(), ["aprovada", "encerrada"], true),
+            "podeDoar" => $funcContribuir && aceitaDoacoesApi($campanha),
+            "podeEditar" => $proprietario && $funcCampanhas && in_array($campanha->getEstado(), ["pendente", "rejeitada"], true),
+            "podeValidar" => $admin && $funcValidar && $campanha->getEstado() === "pendente",
+            "podeSuspender" => $admin && $funcValidar && in_array($campanha->getEstado(), ["aprovada", "encerrada"], true),
+            "podeEncerrar" => ($admin || $proprietario) && $funcCampanhas && $campanha->getEstado() === "aprovada",
+            "podeGerirContas" => $proprietario && $funcPrestacao && in_array($campanha->getEstado(), ["aprovada", "encerrada"], true),
         ];
 
         $base["provincias"] = provinciasApi();
@@ -182,6 +191,7 @@ class CampanhaApiController {
 
     public function minhas() {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS);
         $u = utilizadorApi();
         $idCriador = (int) $u["idPapel"];
         $campanhas = $this->campanhas->porCriador($idCriador);
@@ -211,6 +221,7 @@ class CampanhaApiController {
 
     public function verificarTitulo($dados) {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS);
         $titulo = trim((string) valor($dados, "titulo", ""));
         $excluir = inteiro($dados, "excluir", 0);
         $duplicado = $titulo !== "" && tituloCampanhaDuplicado($titulo, $excluir > 0 ? $excluir : null);
@@ -224,6 +235,7 @@ class CampanhaApiController {
 
     public function criar($dados) {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS);
         $u = utilizadorApi();
         $campos = $this->validarCampos($dados);
         $ficheiros = normalizarFicheiros("ficheiros");
@@ -241,8 +253,7 @@ class CampanhaApiController {
         );
 
         if ($id === false) {
-            $detalhe = trim((string) $this->campanhas->ultimoErro);
-            falha("Não foi possível gravar a campanha." . ($detalhe !== "" ? " Detalhe: " . $detalhe : ""), 422);
+            falha("Não foi possível gravar a campanha. Verifique os dados indicados.", 422);
         }
 
         $avisos = [];
@@ -279,6 +290,7 @@ class CampanhaApiController {
 
     public function editar($dados) {
         exigirTipoApi(["criador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         $campanha = $id > 0 ? $this->campanhas->buscarPorId($id) : null;
@@ -357,6 +369,7 @@ class CampanhaApiController {
 
     public function encerrar($dados) {
         exigirLoginApi();
+        exigirFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         $campanha = $id > 0 ? $this->campanhas->buscarPorId($id) : null;
@@ -382,6 +395,7 @@ class CampanhaApiController {
 
     public function pendentes() {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_VALIDAR);
         $pendentes = $this->campanhas->porEstado("pendente");
         $validacoes = $this->validacoes->listar();
         $todas = $this->campanhas->listar();
@@ -432,6 +446,7 @@ class CampanhaApiController {
 
     public function publicadas() {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_VALIDAR);
         $lista = [];
         $aprovadas = 0;
         $encerradas = 0;
@@ -464,6 +479,7 @@ class CampanhaApiController {
 
     public function aprovar($dados) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_VALIDAR);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         $campanha = $id > 0 ? $this->campanhas->buscarPorId($id) : null;
@@ -507,6 +523,7 @@ class CampanhaApiController {
 
     public function rejeitar($dados) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_VALIDAR);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         $motivo = trim((string) valor($dados, "motivo", ""));
@@ -539,7 +556,7 @@ class CampanhaApiController {
 
     public function suspender($dados) {
         exigirTipoApi(["administrador"]);
-        exigirPostApi();
+        exigirFuncionalidadeApi(PerfilService::FUNC_VALIDAR);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         $motivo = trim((string) valor($dados, "motivo", ""));
@@ -646,6 +663,16 @@ class CampanhaApiController {
         if (count($ficheiros) + (int) $totalExistentes <= 0) {
             falha("Anexe pelo menos um documento de suporte.", 422, [
                 "ficheiros" => "Anexe pelo menos um documento de suporte (PDF, JPG ou PNG até 10 MB).",
+            ]);
+        }
+        if (count($ficheiros) > ANEXO_MAX_POR_PEDIDO) {
+            falha("Pode enviar no máximo " . ANEXO_MAX_POR_PEDIDO . " ficheiros por pedido.", 422, [
+                "ficheiros" => "Máximo de " . ANEXO_MAX_POR_PEDIDO . " ficheiros.",
+            ]);
+        }
+        if (count($ficheiros) + (int) $totalExistentes > ANEXO_MAX_POR_CAMPANHA) {
+            falha("Esta campanha já atingiu o limite de " . ANEXO_MAX_POR_CAMPANHA . " documentos.", 422, [
+                "ficheiros" => "Limite de " . ANEXO_MAX_POR_CAMPANHA . " documentos por campanha.",
             ]);
         }
 

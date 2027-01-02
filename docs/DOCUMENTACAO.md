@@ -3,7 +3,7 @@
 **Projecto:** Plataforma de Financiamento Colectivo (pasta `CrowdLink`)
 **Stack:** PHP 8 + MySQL/MariaDB + HTML5 + CSS3 + Bootstrap 5.3.3 + jQuery 3.7.1 (locais)
 **Arquitectura:** frontend HTML/CSS/JS puro em `frontend/` + API JSON em `backend/api/` sobre as camadas `model` → `dao` → `services` e controllers HTTP da API
-**Revisão:** 19 de Dezembro de 2026
+**Revisão:** 29 de Dezembro de 2026
 
 > Este documento explica **como o sistema funciona por dentro**: o percurso de um
 > pedido, o papel de cada camada, o que cada página faz, o que está no CSS e no
@@ -56,8 +56,14 @@ mesmo `id` (relação 1:1). O `UtilizadorDAO` descobre o perfil com `LEFT JOIN`
 nas três tabelas de papel e devolve um objecto `Administrador`, `Criador` ou
 `Apoiador`.
 
-**Não há pagamentos reais.** A doação é apenas um registo interno com estado
-`confirmada`.
+As doações por **Transferência bancária** e **Cartão** são registadas como
+`pendente` (sem creditar a campanha) até confirmação. As doações por **M-Pesa**
+e **e-Mola** podem ser processadas pela API da **ePay** (mobile money): nascem
+como `pendente`, só creditam a campanha depois da confirmação do pagamento
+(webhook assinado ou consulta de estado server-to-server) e passam a `falhada`
+sem crédito se o pagamento falhar ou for cancelado. Sem chave ePay em ambiente
+local (ou com `modo = "simulado"`), o fluxo é simulado localmente sem
+movimentar dinheiro real — ver secção 13.8.
 
 ---
 
@@ -117,7 +123,7 @@ CrowdLink/
 │   ├── index.html, entrar.html, registo.html, explorar.html, campanha.html
 │   ├── nova-campanha.html, editar-campanha.html, minhas-doacoes.html, painel.html
 │   ├── prestacao-contas.html, perfil.html, recibo.html
-│   ├── admin/                     # pendentes.html, publicadas.html, validar.html, utilizadores.html, relatorios.html
+│   ├── admin/                     # pendentes.html, publicadas.html, validar.html, utilizadores.html, perfis.html, relatorios.html
 │   └── assets/
 │       ├── css/                   # apoia.css (claro + escuro) e bootstrap.min.css
 │       ├── js/                    # apoia.js, publicas.js, auth.js, painel.js, admin.js,
@@ -129,16 +135,18 @@ CrowdLink/
 │   │   ├── bootstrap.php          # arranque da API (sessão, PDO, modelos, DAOs, services, controllers e helpers)
 │   │   ├── Auth.php               # utilizador autenticado e CSRF da API
 │   │   ├── serializers.php        # conversão de modelos em arrays JSON
-│   │   ├── Controllers/           # *ApiController.php (10 endpoints HTTP/JSON)
-│   │   ├── Services/              # *Service.php (8 services de regras de negócio)
+│   │   ├── Controllers/           # *ApiController.php (12 controllers HTTP/JSON, inclui PagamentoApiController e PerfilApiController)
+│   │   ├── Services/              # *Service.php (10 services de regras de negócio, inclui PagamentoService e PerfilService)
 │   │   └── helpers/
 │   │       ├── basic.php          # respostas e validações comuns da API
 │   │       ├── ValidarDados.php   # trait com validações reutilizáveis
-│   │       ├── recuperacao.php    # envio de e-mail e URL da recuperação de password
+│   │       ├── recuperacao.php    # envio de e-mail via Resend e URL da recuperação de password
+│   │       ├── pagamentos.php     # regras e cliente HTTP da ePay (normalização/validação de telefone, estados, etc.)
 │   │       └── foto_campanha.php  # upload/localização da foto da campanha
 │   ├── config/
 │   │   ├── conexao.php            # classe Database (PDO/MySQL)
-│   │   ├── recuperacao.php        # validade, remetente e fallback local da recuperação
+│   │   ├── recuperacao.php        # chave Resend, validade, remetente e fallback local da recuperação
+│   │   ├── pagamentos.php         # ePay (chave/URLs), modo simulado, limites e polling
 │   │   └── upload.php             # validação/upload de anexos
 │   ├── dao/                       # acesso à base de dados (SQL + transacções)
 │   │   └── *DAO.php
@@ -147,7 +155,9 @@ CrowdLink/
 │   ├── uploads/
 │   │   └── campanhas/             # fotos das campanhas e anexos carregados
 │   └── database/
-│       └── apoia.sql              # schema + dados iniciais (único SQL oficial)
+│       ├── apoia.sql              # schema + dados iniciais (inclui pagamento e perfis)
+│       ├── migracao_pagamentos.sql # migração da tabela pagamento/índice para bases existentes
+│       └── migracao_perfis.sql    # migração das tabelas de perfis e funcionalidades
 ├── docs/
 │   └── DOCUMENTACAO.md            # este ficheiro
 ├── .gitignore
@@ -183,8 +193,10 @@ frontend/*.html  →  JS (Apoia.api)  →  backend/api/index.php
 O antigo `bootstrap.php` da raiz (usado pelas views PHP) foi removido em
 19/12/2026. O arranque actual é `backend/api/bootstrap.php`, descrito em detalhe na
 secção 13.4: inicia a sessão com cookie `HttpOnly`/`SameSite=Lax`, liga ao PDO,
-carrega modelos, DAOs, os 8 services de regras de negócio, os helpers
+carrega modelos, DAOs, os 10 services de regras de negócio, os helpers
 (`backend/api/helpers/foto_campanha.php`, `backend/api/helpers/recuperacao.php`,
+`backend/api/helpers/recibo_email.php`, `backend/api/helpers/pagamentos.php`,
+`backend/config/pagamentos.php`,
 `backend/config/upload.php`, `backend/api/helpers/basic.php`),
 `backend/api/Auth.php`, `backend/api/serializers.php` e os `*ApiController.php`.
 Por fim, chama `CampanhaService::fecharExpiradas()` em cada pedido: as campanhas
@@ -195,9 +207,9 @@ Listas de carregamento:
 
 | Lista       | Ficheiros                                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Modelos     | Utilizador, Administrador, Criador, Apoiador, Campanha, Notificacao, Doacao, Validacao, Categoria, PrestacaoContas, Anexo, MetodoPagamento |
-| DAOs        | Utilizador, Campanha, Doacao, Categoria, Notificacao, Validacao, PrestacaoContas, Anexo, MetodoPagamento                                              |
-| Services    | Utilizador, Campanha, Doacao, Categoria, Notificacao, Validacao, PrestacaoContas, Anexo (`backend/api/Services/`)                                                      |
+| Modelos     | Utilizador, Administrador, Criador, Apoiador, Campanha, Notificacao, Doacao, Pagamento, Validacao, Categoria, PrestacaoContas, Anexo, MetodoPagamento |
+| DAOs        | Utilizador, Campanha, Doacao, Pagamento, Categoria, Notificacao, Validacao, PrestacaoContas, Anexo, MetodoPagamento                                              |
+| Services    | Utilizador, Campanha, Doacao, Pagamento, Categoria, Notificacao, Validacao, PrestacaoContas, Anexo (`backend/api/Services/`)                                                      |
 
 > As subsecções seguintes descrevem funções do antigo `bootstrap.php` e das
 > views PHP, mantidas como registo histórico da arquitectura anterior.
@@ -236,11 +248,14 @@ Listas de carregamento:
 
 ### 4.2 `backend/config/conexao.php` — ligação PDO
 
-16 linhas. Uma classe `Database` com DSN e credenciais definidos no código (os valores concretos são omitidos deste documento):
+Classe `Database` que lê `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASS`
+do ambiente (ou lê os overrides de `backend/config/conexao.local.php`, ignorado
+pelo Git). As credenciais não ficam no repositório:
 
 ```php
-$dsn = "mysql:host=<servidor>;port=<porta>;dbname=<base>;charset=utf8mb4";
-return new PDO($dsn, "<utilizador>", "<password>", [
+$dsn = "mysql:host=" . $config["host"] . ";port=" . (int) $config["port"]
+    . ";dbname=" . $config["name"] . ";charset=utf8mb4";
+return new PDO($dsn, (string) $config["user"], (string) $config["pass"], [
     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES   => false,
@@ -268,7 +283,8 @@ São apenas contentores de dados: propriedades privadas, construtor e getters.
 | `Campanha`        | `campanha`         | id, idCriador, titulo, descricao, meta, arrecadado, inicio, limite, estado, provincia |
 | `Categoria`       | `categoria`        | id, nome                                                                              |
 | `MetodoPagamento` | `metodo_pagamento` | id, nome, activo                                                                      |
-| `Doacao`          | `doacao`           | id, idApoiador, idCampanha, idMetodo, valor, data, anonima, estado                    |
+| `Doacao`          | `doacao`           | id, idApoiador, idCampanha, idMetodo, valor, data, anonima, estado (`confirmada`/`pendente`/`falhada`/...) |
+| `Pagamento`       | `pagamento`        | id, idDoacao, provedor, referenciaExterna, idTransacao, metodo, telefone, estado, paymentUrl, codigoFalha, mensagemFalha, criadoEm, actualizadoEm, pagoEm |
 | `Validacao`       | `validacao`        | id, idAdministrador, idCampanha, data, decisao, motivo                                |
 | `PrestacaoContas` | `prestacao_contas` | id, idCampanha, descricao, valor, data                                                |
 | `Anexo`           | `anexo`            | id, idCampanha, idPrestacao, tipo, nome, caminho, data                                |
@@ -286,7 +302,8 @@ operações que tocam mais do que uma tabela.
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | `UtilizadorDAO`      | email duplicado, registo, login, listagem, perfil, password, estado, remoção                                                | registo (utilizador + papel), remoção             |
 | `CampanhaDAO`        | criar, criar com categoria, buscar, listar, por estado, por criador, por categoria, idCategoria, editar, mudar estado, eliminar, fechar expiradas, totais | `criarComCategoria`, `actualizarComCategoria`, `eliminar`, `fecharExpiradas` |
-| `DoacaoDAO`          | registar, buscar, por campanha, por apoiador, contadores, totais, por mês, aceita doações                                  | `registar` (verificação com lock + doação + valor arrecadado) |
+| `DoacaoDAO`          | registar, marcar falhada, buscar, por campanha (só confirmadas), por apoiador, contadores (só confirmadas), totais, por mês, aceita doações | `registar` (verificação com lock + doação + valor arrecadado apenas se confirmada) |
+| `PagamentoDAO`       | criar, buscar (id, doação, transacção, referência), registar/actualizar dados do provedor, confirmar, falhar | `confirmarPagamento` (pagamento + doação + crédito da campanha), `falharPagamento` |
 | `CategoriaDAO`       | listar, buscar                                                                                                                | —                                                  |
 | `NotificacaoDAO`     | enviar, enviar aos administradores, listar, não lidas, marcar como lida                                                      | —                                                  |
 | `ValidacaoDAO`       | aprovar, rejeitar, suspender, listar                                                                                          | aprovar/rejeitar/suspender (validação + estado da campanha) |
@@ -299,9 +316,17 @@ operações que tocam mais do que uma tabela.
 - **Registar doação** (`DoacaoDAO::registar`):
   1. `beginTransaction()`
   2. `SELECT estado, dataLimite FROM campanha WHERE idCampanha = ? FOR UPDATE` — repete a verificação de estado (`aprovada`) e de prazo (`dataLimite >= hoje`) com a linha bloqueada, para impedir doações concorrentes no instante em que o prazo termina ou a campanha é encerrada; se falhar, `rollBack()` e devolve `false`
-  3. `INSERT` em `doacao`
-  4. `UPDATE campanha SET valorArrecadado = valorArrecadado + ?`
+  3. `INSERT` em `doacao` com estado `pendente` (transferência/cartão e mobile money)
+  4. `UPDATE campanha SET valorArrecadado = valorArrecadado + ?` **apenas se** a doação estiver `confirmada`
   5. `commit()`; em erro, `rollBack()`
+- **Confirmar pagamento** (`PagamentoDAO::confirmarPagamento`):
+  1. `beginTransaction()`
+  2. Bloqueia com `FOR UPDATE` a linha de `pagamento`, a `doacao` associada e a `campanha`
+  3. Se a doação ainda não estiver `confirmada`, marca-a `confirmada` e incrementa `campanha.valorArrecadado` uma única vez
+  4. Actualiza o pagamento para `pago` (com `idTransacao`, método, telefone e `pagoEm`), limpa falhas
+  5. `commit()`; em erro, `rollBack()`
+  - É idempotente: webhooks/consultas repetidos não voltam a creditar a campanha.
+- **Falhar pagamento** (`PagamentoDAO::falharPagamento`): marca o pagamento como `falhado`/`cancelado` e a doação pendente como `falhada`, sem creditar a campanha; nunca recua um pagamento já `pago`.
 - **Fecho automático** (`CampanhaDAO::fecharExpiradas`):
   1. `beginTransaction()`
   2. `SELECT ... FROM campanha WHERE estado = 'aprovada' AND dataLimite < hoje ORDER BY idCampanha FOR UPDATE`
@@ -334,10 +359,10 @@ expõem estas operações em JSON.
 
 | Método                    | Regras                                                                                   |
 | -------------------------- | ---------------------------------------------------------------------------------------- |
-| `registar`               | nome ≤ 100, e-mail válido, password ≥ 6, tipo `criador`/`apoiador`, e-mail único |
+| `registar`               | nome ≤ 100, e-mail válido, password ≥ 8, tipo `criador`/`apoiador`, e-mail único |
 | `login`                  | e-mail existe, `password_verify`, conta `activo`                                     |
 | `editarPerfil`           | id > 0, nome ≤ 100, e-mail válido e não usado por outra conta                         |
-| `alterarPassword`        | password actual correcta, nova ≥ 6                                                      |
+| `alterarPassword`        | password actual correcta, nova ≥ 8                                                      |
 | `solicitarRecuperacaoPassword` | conta activa; gera token aleatório (256 bits), guarda só o hash SHA-256, expira em 30 min e invalida tokens anteriores |
 | `validarTokenRecuperacao` | token com 64 hex, hash existente, não expirado e conta activa                           |
 | `redefinirPasswordComToken` | novo hash bcrypt, consome o token (uso único) e apaga os restantes do utilizador        |
@@ -347,12 +372,17 @@ expõem estas operações em JSON.
 Lança `Exception` com mensagens prontas para o utilizador em caso de e-mail
 duplicado, credenciais erradas, conta bloqueada ou password actual errada.
 
-A recuperação de password usa `backend/config/recuperacao.php`: por omissão
-tenta enviar por `mail()` e, quando não existe servidor de correio configurado,
-devolve o link na resposta (`exporLinkEmDesenvolvimento = true`) para permitir
-concluir o fluxo localmente. Em produção deve configurar-se o envio de e-mail e
-desactivar essa exposição. O endpoint responde sempre com mensagem genérica para
-não revelar se o e-mail existe.
+A recuperação de password usa `backend/config/recuperacao.php`: o envio é feito
+pelo transporte configurado em `transporte` — `resend` por omissão (API Resend,
+`https://api.resend.com/emails`) ou `smtp` para desenvolvimento local (ex.:
+Mailpit em `127.0.0.1:1025`, configurável por `MAIL_TRANSPORTE`, `MAIL_HOST` e
+`MAIL_PORT`). A chave Resend é lida de `RESEND_API_KEY` ou de
+`backend/config/recuperacao.local.php` (não versionado), tal como o remetente
+(`RESEND_FROM`). A raiz pública dos links vem de `urlBase`/`APP_URL_BASE`
+(fallback `http://localhost/`). O link **nunca** é devolvido na resposta da API
+nem mostrado na interface; o endpoint responde sempre com mensagem genérica
+para não revelar se o e-mail existe e aplica rate limiting (5 pedidos por
+900 s). O mesmo transporte é usado no envio de recibos.
 
 #### `CampanhaService`
 
@@ -382,8 +412,8 @@ corre no arranque da API, em cada pedido, sem depender de cron.
 
 | Método                                                                                                    | Regras                                                       |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `registar`                                                                                               | ids > 0, valor numérico e ≥ 50 MT, campanha não encerrada |
-| `listarPorCampanha`, `listarPorApoiador`, `buscarPorId`                                              | leitura                                                      |
+| `criarPendente`                                                                                          | ids > 0, valor numérico e ≥ 50 MT, campanha não encerrada; regista a doação com estado `pendente` (sem creditar a campanha) |
+| `listarPorCampanha`, `listarPorApoiador`, `buscarPorId`                                              | leitura (a listagem pública da campanha só expõe `confirmada`) |
 | `contarApoiadoresPorCampanha`, `contarApoiadores`, `totalPorCriador`, `contarApoiadoresPorCriador` | indicadores                                                  |
 | `totalGeralDesde`, `contarGeralDesde`, `porMesDesde`                                                 | relatórios                                                  |
 
@@ -391,6 +421,23 @@ Se a campanha estiver encerrada ou o prazo tiver terminado, a doação é recusa
 por `aceitaDoacoes()` no service e novamente dentro da transacção de
 `DoacaoDAO::registar()` com `SELECT ... FOR UPDATE` sobre a campanha, evitando
 corridas no limite do prazo ou com o fecho automático.
+
+#### `PagamentoService`
+
+Orquestra os pagamentos online / mobile money (ePay) — ver secção 13.8 para o
+fluxo completo:
+
+| Método | Regras |
+| --- | --- |
+| `iniciarDoacaoMobile` | valida o modo de pagamento activo (`epay`/`simulado`), aceitação da campanha, telefone/prefixos e tecto do método (M-Pesa 250 000 MT; e-Mola 25 000 MT), cria doação `pendente` e pagamento, e inicia a cobrança (ePay `POST /payments` + `POST /payments/{id}/charge`) ou a simulação local |
+| `estadoDoacao` | consulta/actualiza o estado de uma doação: no modo simulado confirma/falha após o atraso; na ePay consulta `GET /payments/{id}/status` e aplica `paid`/`failed`/`cancelled` com `PagamentoDAO` |
+| `processarWebhook` | localiza o pagamento por `id`/`external_reference`, valida o valor da doação quando `paid` e aplica o estado recebido; idempotente |
+| `buscarPorDoacao` | leitura do pagamento associado a uma doação |
+
+Os erros do provedor são traduzidos em mensagens para o utilizador (chave
+recusada, limite de pedidos, serviço indisponível, falha de rede), e os códigos
+de falha da ePay (`customer_timeout`, `insufficient_funds`, `pin_incorrect`,
+`operator_error`, `customer_cancelled`, etc.) em mensagens em português.
 
 #### `ValidacaoService`
 
@@ -439,7 +486,7 @@ negócio (e incluído pelos mesmos a partir de `backend/api/helpers/`):
 | ------------------------------------------------------------------ | -------------------------------------------- |
 | `texto($v, $max)` | string, não vazia, até `$max` caracteres |                                              |
 | `emailObrigatorio($v)`                                           | `filter_var(..., FILTER_VALIDATE_EMAIL)`   |
-| `passwordValida($v)`                                             | string com ≥ 6 caracteres                   |
+| `passwordValida($v)`                                             | string com ≥ 8 caracteres                   |
 | `numeroPositivo($v)`                                             | numérico e > 0                              |
 | `dataValida($v)`                                                 | `AAAA-MM-DD` e `strtotime` válido       |
 | `opcao($v, $lista)`                                              | pertence à lista — **não é usada** |
@@ -507,27 +554,31 @@ Estrutura de `$_SESSION["utilizador"]`:
 - Prepared statements em todas as consultas.
 - Escape de saída no JavaScript com `Apoia.esc()` e no PHP da API com
   `htmlspecialchars()`/`e()`.
-- `password_hash()` / `password_verify()` com bcrypt.
-- Cookies de sessão `HttpOnly` e `SameSite=Lax`.
+- `password_hash()` / `password_verify()` com bcrypt; password mínima de 8
+  caracteres no registo/alteração/redefinição.
+- Cookies de sessão `HttpOnly`, `SameSite=Lax`, `Secure` em HTTPS,
+  `use_strict_mode` e `use_only_cookies`; timeout de 7200 s; revalidação da
+  conta activa e da versão da password em cada pedido.
 - Regeneração de sessão no login.
-- Controlo de acesso por perfil.
-- Validação de ficheiros (foto com MIME real; anexos por extensão).
+- Controlo de acesso por perfil e por funcionalidades activas.
+- Validação real dos anexos (MIME com `finfo`, cabeçalho `%PDF-`, `getimagesize`,
+  extensão coerente), limite de 10 MB por ficheiro, 10 por pedido e 30 por
+  campanha.
+- `.htaccess` em `backend/uploads/` bloqueia execução de scripts; `backend/.htaccess`
+  bloqueia configurações/DAOs/modelos/controladores e `.htaccess` na raiz bloqueia
+  ficheiros sensíveis.
+- Credenciais da base de dados e chaves de API fora do repositório (ambiente ou
+  ficheiros `*.local.php` ignorados pelo Git).
+- Rate limiting em login (20/300 s), recuperação de password (5/900 s) e envio
+  de recibos (5/600 s).
+- Sanitização de exportações CSV contra CSV injection.
 - Transacções nas operações multi-tabela.
 - **Protecção CSRF** — header `X-CSRF-Token` em todos os POST da API
-  (`exigirCsrfApi()` em `backend/api/Auth.php`); sem token válido o pedido recebe 403.
+  (`exigirCsrfApi()` em `backend/api/Auth.php`); sem token válido o pedido recebe 403. As rotas de mutação só aceitam POST (as restantes recebem `405`). A única excepção é o webhook `pagamento/webhook`, que não tem sessão/CSRF mas exige a assinatura HMAC-SHA256 válida da ePay (`X-EducavelPay-Signature`, comparada em tempo constante com `hash_equals()`), além de validar valor, referência e metadata.
+- **Pagamentos** — a chave secreta da ePay (`EPAY_SECRET_KEY`/`pagamentos.local.php`) fica apenas no servidor; o browser nunca recebe a chave nem decide o estado do pagamento; a confirmação (`pago`) é sempre feita no servidor por webhook assinado ou consulta de estado autenticada à ePay, apenas a partir do estado `pendente`.
 
-**Não existe (limitações actuais):**
+**Limitações actuais:**
 
-- **Credenciais fixas no código** — utilizador e password da base de dados
-  definidos directamente em `backend/config/conexao.php` (valores não
-  documentados).
-- **Validação MIME dos anexos** — só a extensão é verificada; a foto é mais
-  rigorosa.
-- **Limite de tentativas de login** (rate limiting).
-- **Cookie `Secure`** — não é definido; em HTTP local não faria diferença, mas
-  em produção deve ser activado.
-- **Permissões de upload** — a pasta `backend/uploads/` é servida directamente;
-  não há `.htaccess` a impedir execução.
 - **Paginação** — listagens carregam tudo para memória.
 - **Testes automatizados** — a verificação é manual.
 
@@ -537,8 +588,12 @@ Estrutura de `$_SESSION["utilizador"]`:
 
 ### 5.1 Tabelas
 
-O `backend/database/apoia.sql` cria **15 tabelas**. A base de dados em uso tem **17**:
-além das 15, existem `pais` e `provincia`, que não são criadas pelo SQL.
+O `backend/database/apoia.sql` cria **19 tabelas**. A base de dados em uso tem **21**:
+além das 19, existem `pais` e `provincia`, que não são criadas pelo SQL.
+A tabela `pagamento` e o índice `idx_doacao_estado` podem ser adicionados a uma
+base existente com `backend/database/migracao_pagamentos.sql` (sem apagar dados);
+as tabelas `perfil`, `funcionalidade` e `perfil_funcionalidade` com
+`backend/database/migracao_perfis.sql` (também sem apagar dados).
 
 | Tabela                   | Papel                                              |
 | ------------------------ | -------------------------------------------------- |
@@ -547,11 +602,15 @@ além das 15, existem `pais` e `provincia`, que não são criadas pelo SQL.
 | `administrador`        | Papel 1:1 com `utilizador`                       |
 | `criador`              | Papel 1:1 com `utilizador`                       |
 | `apoiador`             | Papel 1:1 com `utilizador`                       |
+| `perfil`               | Catálogo administrativo de perfis (nome, descrição) |
+| `funcionalidade`       | Catálogo de funcionalidades (nome, descrição)      |
+| `perfil_funcionalidade`| Associação N:M entre perfis e funcionalidades      |
 | `categoria`            | 14 categorias de referência                       |
 | `metodo_pagamento`     | M-Pesa, e-Mola, transferência, cartão            |
 | `campanha`             | Campanhas e estado                                 |
 | `campanha_categoria`   | N:M entre campanha e categoria                     |
-| `doacao`               | Contribuições                                    |
+| `doacao`               | Contribuições (estado `confirmada`, `pendente`, `falhada`, ...) |
+| `pagamento`            | Pagamento online associado a uma doação mobile money (ePay/simulado) |
 | `validacao`            | Decisões do administrador                         |
 | `prestacao_contas`     | Despesas da campanha                               |
 | `anexo`                | Documentos e comprovativos                         |
@@ -573,6 +632,7 @@ campanha N ─── N categoria        (via campanha_categoria)
 apoiador 1 ─── N doacao
 campanha 1 ─── N doacao
 metodo_pagamento 1 ─── N doacao
+doacao 1 ─── 0..1 pagamento       (pagamento.idDoacao UNIQUE; ON DELETE CASCADE)
 
 administrador 1 ─── N validacao
 campanha 1 ─── N validacao
@@ -593,6 +653,7 @@ Regras de integridade relevantes:
   `validacao.idCampanha` → `ON DELETE CASCADE`.
 - `utilizador.email` é `UNIQUE`.
 - `categoria.nome` e `metodo_pagamento.nome` são `UNIQUE`.
+- `pagamento.referenciaExterna` e `pagamento.idTransacao` são `UNIQUE`; `pagamento.idDoacao` é `UNIQUE` e `ON DELETE CASCADE` sobre `doacao`.
 
 ### 5.3 Estado actual vs `apoia.sql`
 
@@ -605,7 +666,7 @@ O ficheiro SQL está **atrasado** em relação à base em uso:
 | Doações      | 9                     | 16                                  |
 | Validações   | 9                     | 12                                  |
 | Notificações | 9                     | 12                                  |
-| Tabelas        | 15                    | 17 (`pais`, `provincia` a mais) |
+| Tabelas        | 19 (inclui `pagamento` e perfis) | 21 (`pais`, `provincia` a mais) |
 
 **Importar `apoia.sql` apaga a base actual** (`DROP TABLE` no início). Serve
 para instalação nova, não para actualizar uma base com dados.
@@ -877,8 +938,8 @@ desenho. Em ligações lentas pode haver um breve flash claro antes do escuro.
 - Datas por `dataCurta()` / `dataLonga()`.
 - HTML construído em PHP (`cartaoCampanha`, `badgeEstado`) já recebe texto
   escapado.
-- O único ponto que injecta HTML “às cegas” é `aplicarFotoNoCartao()`, mas o
-  valor vem de `fotoCampanhaUrl()` e é escapado com `htmlspecialchars`.
+- No frontend actual, todas as interpolações de dados em HTML passam por
+  `Apoia.esc()`; as imagens de campanha são aplicadas via CSS/URL controlada.
 - `mostrarFlash()` escapa a mensagem.
 - Conteúdo de utilizador em atributos (`value`, `data-*`) também usa `e()`.
 
@@ -935,21 +996,61 @@ criador submete
 
 ### 7.3 Doação
 
+**Transferência bancária / Cartão (doação pendente):**
+
 ```
 Página campanha.html → Apoia.api('doacao', 'criar', POST + CSRF)
   → exige login e perfil apoiador
-  → DoacaoService::registar()
+  → DoacaoService::criarPendente()
       → valida ids, valor ≥ 50
       → verifica aceitaDoacoes() (estado = aprovada e dataLimite ≥ hoje)
       → DoacaoDAO::registar()
           → BEGIN
           → SELECT estado, dataLimite FROM campanha ... FOR UPDATE
           → recusa se não estiver aprovada ou se dataLimite < hoje
-          → INSERT doacao
-          → UPDATE campanha.valorArrecadado
-          → COMMIT
-  → actualiza o painel de contribuições
+          → INSERT doacao (estado pendente)
+          → COMMIT (sem creditar a campanha)
+  → a UI informa que o pagamento aguarda confirmação
 ```
+
+**Mobile money — M-Pesa / e-Mola (ePay ou modo simulado):**
+
+```
+Página campanha.html → modal de doação mostra campo de telefone
+  → valida número/prefixo (M-Pesa 84/85; e-Mola 86/87) e tecto
+  → Apoia.api('doacao', 'criar', POST + CSRF)
+      → PagamentoService::iniciarDoacaoMobile()
+          → modo epay (chave configurada) ou simulado (local sem chave / modo=simulado)
+          → DoacaoService::criarPendente()
+              → INSERT doacao (estado pendente) — NÃO credita a campanha
+          → INSERT pagamento (estado pendente, referência DOA-…)
+          → [epay] POST /v1/payments (Idempotency-Key) → idTransacao + payment_url
+                   POST /v1/payments/{id}/charge (method, phone, customer_*)
+                   resposta 202 → pendente, polling_interval, remaining_seconds
+          → [simulado] marca pagamento como simulado e devolve simulado=true
+      → resposta { id, estado: 'pendente', pagamento, pollingInterval, ... }
+  → ecrã “A aguardar confirmação no telemóvel”
+  → polling Apoia.api('doacao', 'estadoPagamento', { idDoacao })
+      → PagamentoService::estadoDoacao()
+          → [epay] GET /v1/payments/{id}/status (autenticado, server-to-server)
+          → [simulado] confirma após simuladoAtrasoSegundos; falha conforme sufixo
+          → paid    → PagamentoDAO::confirmarPagamento() [transacção idempotente]
+                      → doacao → confirmada + campanha.valorArrecadado += valor
+                      → pagamento → pago/pagoEm
+          → failed/cancelled → PagamentoDAO::falharPagamento()
+                      → doacao → falhada, pagamento → falhado/cancelado, sem crédito
+  → confirmação na UI + actualização do painel de contribuições
+```
+
+Em paralelo, a ePay pode chamar o webhook `backend/api/index.php?object=pagamento&funcao=webhook`
+com o corpo assinado em `X-EducavelPay-Signature` (HMAC-SHA256 do corpo bruto
+com a chave secreta): o controller valida a assinatura, chama
+`PagamentoService::processarWebhook()` e aplica o estado (`paid`/`failed`/
+`cancelled`) com a mesma lógica idempotente. Se o pagamento falhar antes de
+chegar ao provedor (erro de rede, chave inválida, resposta inválida), a API
+marca o pagamento como falhado e a doação como `falhada`, sem crédito, e
+devolve o erro ao utilizador. Só as doações `confirmadas` aparecem nas
+listagens públicas e contam para `valorArrecadado`, apoiadores e estatísticas.
 
 O valor arrecadado é **incrementado**, nunca recalculado. Isto significa que
 alterações manuais na tabela `doacao` não actualizam a campanha.
@@ -1069,10 +1170,10 @@ usava. A verificação foi repetida em todas as views, `bootstrap.php` e
 | #  | Assunto                      | Detalhe                                                                            | Impacto                                                              |
 | -- | ---------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | 1  | `apoia.sql` desactualizado | 11 campanhas contra 13 na base; faltam ids 20 e 21                                 | Importar o SQL perde dados                                           |
-| 2  | `README.md` desactualizado | Fala de variáveis `DB_HOST`, `DB_PORT`, etc.; `conexao.php` já não as lê | Instalação confusa                                                 |
-| 3  | Credenciais no código       | Credenciais da base de dados definidas em `backend/config/conexao.php` (valores omitidos) | Mudar de máquina exige editar código                               |
-| 4  | Anexos só por extensão     | `ficheiroValido()` não verifica MIME                                            | Ficheiro renomeado pode passar                                       |
-| 5  | Sessão em cache             | `idPapel` e `estado` ficam na sessão                                          | Conta apagada/alterada exige *workaround* em `nova-campanha.php` |
+| 2  | `README.md` actualizado    | Documenta `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASS` e o ficheiro local | —                                                                   |
+| 3  | Credenciais fora do código | `conexao.php` lê ambiente/`conexao.local.php` (ignorado)                          | —                                                                   |
+| 4  | Anexos validados            | `ficheiroValido()` valida MIME real, cabeçalho e extensão                         | —                                                                   |
+| 5  | Sessão revalidada          | Estado da conta e versão da password são verificados em cada pedido              | —                                                                   |
 | 6  | Uma ligação PDO por DAO    | `new Database()` em cada construtor                                              | Várias ligações por página                                       |
 | 7  | Tema com flash               | Script no fim do `<body>`                                                        | Breve fundo claro antes do escuro                                    |
 | 8  | `mb_strlen` no motivo      | Só na view                                                                        | Chamadas directas ao controller escapam ao mínimo de 15             |
@@ -1105,6 +1206,31 @@ php -S 127.0.0.1:8099
 
 E abrir `http://127.0.0.1:8099/frontend/index.html`.
 
+### Pagamentos (ePay)
+
+As doações M-Pesa/e-Mola usam a API da ePay
+(`https://checkout.epay.co.mz/api/v1`). A configuração está em
+`backend/config/pagamentos.php` e aceita variáveis de ambiente
+(`EPAY_SECRET_KEY`, `EPAY_API_URL`, `EPAY_WEBHOOK_URL`,
+`PAGAMENTOS_URL_PUBLICA`) ou overrides em `backend/config/pagamentos.local.php`
+(ignorado pelo Git):
+
+- `modo = "auto"` (por omissão): usa a ePay se houver `chaveApi`; em ambiente
+  local (`REMOTE_ADDR`/`SERVER_ADDR` locais) sem chave usa o modo `simulado`;
+  noutro host sem chave os pagamentos online ficam indisponíveis (503);
+- `modo = "epay"`: exige chave real (`sk_test_…`/`sk_live_…`);
+- `modo = "simulado"`: simula localmente a confirmação após
+  `simuladoAtrasoSegundos` e falhas nos telefones terminados em `0000001` a
+  `0000004`.
+
+O webhook é `backend/api/index.php?object=pagamento&funcao=webhook` e só aceita
+POST com a assinatura `X-EducavelPay-Signature` válida (HMAC-SHA256 do corpo
+bruto com a chave secreta). Requer uma URL pública HTTPS em produção
+(`urlPublica`/`callbackUrl`). Em desenvolvimento local não é necessário
+configurar webhook: o estado é confirmado por polling server-to-server
+(`GET /v1/payments/{id}/status`). Para uma base de dados existente, aplicar
+`backend/database/migracao_pagamentos.sql`.
+
 ### Verificações rápidas
 
 ```bash
@@ -1128,9 +1254,9 @@ curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8099/backend/api/inde
 2. Confirmar que cada perfil só vê a sua área.
 3. Submeter uma campanha com foto e documento.
 4. Aprovar com o administrador e confirmar a notificação.
-5. Doar como apoiador e ver o valor actualizado.
+5. Doar como apoiador (transferência/cartão e, com M-Pesa/e-Mola, aguardar a confirmação no telemóvel ou a simulação local) e ver o valor actualizado.
 6. Lançar uma despesa com comprovativo.
-7. Abrir o recibo e imprimir.
+7. Abrir o recibo, imprimir/guardar em PDF e enviar por e-mail.
 8. Alternar o tema claro/escuro e recarregar.
 9. Testar envios inválidos e confirmar que as contagens da base não mudam.
 
@@ -1257,21 +1383,25 @@ JSON { ok: true, dados: ... }  ou  { ok: false, erro, campos }
 | ------------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------- |
 | Público (`publico`)         | `index.html`, `explorar.html`, `campanha.html`                                                     | `data-layout="publico"`                                    | `publicas.js` |
 | Autenticação (`auth`)      | `entrar.html`, `registo.html`, `recuperar-password.html`, `redefinir-password.html`                  | `data-layout="auth"`, `data-page="entrar"`/`"registo"`/`"recuperar-password"`/`"redefinir-password"` | `auth.js`     |
-| Criador (`app`)              | `painel.html`, `nova-campanha.html`, `editar-campanha.html`, `prestacao-contas.html`             | `data-layout="app"`, `data-perfil="criador"`             | `painel.js`   |
-| Qualquer autenticado (`app`) | `perfil.html`, `recibo.html`, `minhas-doacoes.html`                                                | `data-layout="app"` (sem `data-perfil`)                  | `painel.js`   |
-| Administração (`app`)      | `admin/pendentes.html`, `admin/publicadas.html`, `admin/validar.html`, `admin/utilizadores.html`, `admin/relatorios.html` | `data-layout="app"`, `data-perfil="administrador"`       | `admin.js`    |
+| Criador (`app`)              | `painel.html`, `nova-campanha.html`, `editar-campanha.html`, `prestacao-contas.html`             | `data-layout="app"`, `data-perfil="criador"`, `data-funcionalidade` | `painel.js`   |
+| Qualquer autenticado (`app`) | `perfil.html`, `recibo.html`, `minhas-doacoes.html`                                                | `data-layout="app"` (sem `data-perfil`); `minhas-doacoes.html` com `data-funcionalidade="Consultar doações e recibos"` | `painel.js`   |
+| Administração (`app`)      | `admin/pendentes.html`, `admin/publicadas.html`, `admin/validar.html`, `admin/utilizadores.html`, `admin/perfis.html`, `admin/relatorios.html` | `data-layout="app"`, `data-perfil="administrador"`, `data-funcionalidade` (excepto `admin/perfis.html`) | `admin.js`    |
 
-Total: **19 páginas HTML puras**. Cada `body` pode ainda indicar
+Total: **20 páginas HTML puras**. Cada `body` pode ainda indicar
 `data-page`, `data-activo` (item activo da sidebar), `data-crumbs` (HTML
-estático seguro) e `data-perfis`.
+estático seguro), `data-perfis` e `data-funcionalidade` (funcionalidade
+necessária; se o perfil não a tiver, o layout redirecciona para
+`Apoia.homePerfil(tipo)`).
 
 **Layout injectado (`Apoia.iniciarLayout`):**
 
 - `publico`: insere `header.site-header` e `footer.site-footer` e mostra flash
   no topo do primeiro `.container`.
-- `app`: valida sessão e perfil; se não houver sessão redirecciona para
-  `entrar.html?next=...`; se o perfil não corresponder redirecciona para
-  `Apoia.homePerfil(tipo)`. Constrói `.app-shell` com `aside.sidebar`,
+- `app`: valida sessão, perfil e `data-funcionalidade`; se não houver sessão
+  redirecciona para `entrar.html?next=...`; se o perfil ou a funcionalidade não
+  corresponderem redirecciona para `Apoia.homePerfil(tipo)` (que escolhe a
+  primeira área permitida, garantindo que «Perfis» fica sempre acessível ao
+  administrador). Constrói `.app-shell` com `aside.sidebar`,
   `.sidebar-backdrop`, `.topbar` (menu, crumbs, tema, notificações, avatar) e
   move `main.page` para dentro de `.app-main`.
 - `auth`: o HTML das páginas de autenticação contém
@@ -1324,11 +1454,11 @@ estático seguro) e `data-perfis`.
   - envia `X-CSRF-Token` em POST; em 403 `"Pedido inválido"` renova o token e
     repete **uma vez**;
   - em 401 fora do layout `auth`, redirecciona para `entrar.html?next=...`.
-- `next` seguro (login/registo): só aceita páginas conhecidas da lista de 15
+- `next` seguro (login/registo): só aceita páginas conhecidas da lista de 16
   páginas relativas a `frontend/` (`index`, `explorar`, `campanha`, `painel`,
   `nova-campanha`, `editar-campanha`, `minhas-doacoes`, `perfil`,
   `prestacao-contas`, `recibo`, `admin/pendentes`, `admin/publicadas`,
-  `admin/validar`, `admin/utilizadores`, `admin/relatorios`), rejeitando vazio, `\`, início `/`,
+  `admin/validar`, `admin/utilizadores`, `admin/perfis`, `admin/relatorios`), rejeitando vazio, `\`, início `/`,
   `..` e esquemas como `http:`/`javascript:`; permite query string/hash.
 - Flash: `Apoia.irPara(url, mensagem, tipo)` guarda a mensagem em
   `sessionStorage('apoia-flash')`; `consumirFlash()` mostra-a como `.alert`
@@ -1341,18 +1471,26 @@ estático seguro) e `data-perfis`.
 - `backend/api/index.php` é o front controller único; recebe `object` e `funcao` por
   `$_GET` e dados por JSON ou `FormData`.
 - `backend/api/bootstrap.php` inicia a sessão com cookie `HttpOnly` e `SameSite=Lax`,
-  liga ao PDO, carrega modelos, DAOs, os 8 services de regras de negócio (em
-  `backend/api/Services/`) e os 10 `*ApiController.php` (em `backend/api/Controllers/`), os helpers
+  liga ao PDO, carrega modelos, DAOs, os 10 services de regras de negócio (em
+  `backend/api/Services/`, incluindo `PagamentoService` e `PerfilService`) e os 12
+  `*ApiController.php` (em `backend/api/Controllers/`, incluindo
+  `PagamentoApiController` e `PerfilApiController`), os helpers
   (`backend/api/helpers/basic.php`, `backend/api/helpers/foto_campanha.php`,
-  `backend/api/helpers/ValidarDados.php`, `backend/api/helpers/recuperacao.php`),
-  `backend/config/upload.php`, `backend/config/recuperacao.php`, `backend/api/Auth.php` e
+  `backend/api/helpers/ValidarDados.php`, `backend/api/helpers/recuperacao.php`,
+  `backend/api/helpers/pagamentos.php`),
+  `backend/config/upload.php`, `backend/config/recuperacao.php`,
+  `backend/config/pagamentos.php`, `backend/api/Auth.php` e
   `backend/api/serializers.php`.
 - CSRF próprio: todos os POST exigem o header `X-CSRF-Token` (obtido em
-  `auth/me`, `auth/entrar` ou `auth/registo`).
+  `auth/me`, `auth/entrar` ou `auth/registo`), **excepto** o webhook
+  `pagamento/webhook`, que é chamado pela ePay sem sessão e validado pela
+  assinatura HMAC-SHA256.
 - Resposta de sucesso: `{ "ok": true, "dados": ... }`.
 - Resposta de erro: `{ "ok": false, "erro": "...", "campos": {...} }` com
-  códigos HTTP `401` (sessão), `403` (permissão/CSRF), `404`, `422`
-  (validação) e `500` (erro interno, com log no servidor e mensagem genérica).
+  códigos HTTP `401` (sessão/assinatura do webhook), `403` (permissão/CSRF),
+  `404`, `422` (validação), `500` (erro interno, com log no servidor e mensagem
+  genérica), `502` (erro do serviço de pagamentos) e `503` (pagamentos online
+  não configurados).
 - `relatorio/csv` responde `text/csv; charset=UTF-8` com
   `Content-Disposition: attachment` (apenas administrador).
 
@@ -1362,11 +1500,13 @@ estático seguro) e `data-perfis`.
 | `campanha`    | `home`, `listar`, `ver`, `verificarTitulo`, `minhas`, `criar`, `editar`, `encerrar`, `pendentes`, `publicadas`, `aprovar`, `rejeitar`, `suspender` |
 | `categoria`   | `listar`                                                                                                               |
 | `metodo`      | `listar`                                                                                                               |
-| `doacao`      | `criar`, `minhas`, `recibo`                                                                                        |
+| `doacao`      | `criar`, `estadoPagamento`, `minhas`, `recibo`, `emailRecibo`                                                                                        |
+| `pagamento`   | `webhook` (público, POST assinado pela ePay com `X-EducavelPay-Signature`)                                            |
 | `prestacao`   | `listar`, `criar`, `apagar`                                                                                        |
 | `utilizador`  | `perfil`, `actualizarPerfil`, `alterarPassword`, `listar`, `bloquear`, `activar`, `apagar`                 |
 | `notificacao` | `listar`, `marcarLida`, `marcarTodas`                                                                              |
 | `anexo`       | `listar`                                                                                                               |
+| `perfil`      | `listar`, `criar`, `adicionarFuncionalidade`, `removerFuncionalidade` (apenas administrador)                           |
 | `relatorio`   | `resumo`, `csv`                                                                                                      |
 
 Notas de implementação:
@@ -1408,11 +1548,39 @@ Notas de implementação:
 - `auth/recuperarPassword` e `auth/redefinirPassword` exigem POST e CSRF;
   `auth/validarToken` é só leitura. O pedido devolve sempre a mesma mensagem
   genérica, independentemente de o e-mail existir (protecção contra enumeração
-  de contas); quando não há e-mail configurado e o fallback local está activo,
-  devolve também `linkRecuperacao`. O token em claro nunca é guardado na base
-  (só o hash SHA-256), expira em 30 minutos e é consumido na primeira utilização.
+  de contas) e nunca devolve o link de recuperação. O token em claro nunca é
+  guardado na base (só o hash SHA-256), expira em 30 minutos e é consumido na
+  primeira utilização.
+- `doacao/criar` aceita `telefone` para pagamentos online. Os métodos `M-Pesa` e
+  `e-Mola` (detectados pelo nome) delegam em `PagamentoService`, devolvendo
+  `estado: "pendente"` com o objecto `pagamento` (provedor, estado, método,
+  telefone formatado, url, falhas) e `pollingInterval`/`remainingSeconds`;
+  transferência/cartão devolvem `estado: "pendente"` sem `pagamento` e sem
+  creditar a campanha. A validação de telefone (prefixos e formato), o valor
+  mínimo (50 MT) e o tecto do método são feitos na API.
+- `doacao/estadoPagamento` (só o apoiador dono da doação) consulta o estado
+  actualizado do pagamento junto do provedor ou da simulação e devolve
+  `estado`, `pagamento`, `restanteSegundos`, `intervaloSegundos` e `aviso`.
+- `pagamento/webhook` lê o corpo bruto, valida
+  `X-EducavelPay-Signature = hash_hmac("sha256", corpo, chave)` com
+  `hash_equals()`, devolve `401` se inválida e aplica o estado de forma
+  idempotente (verifica também que o valor recebido coincide com o da doação
+  quando `status = paid`). Responde `200` com `{ recebido: true, processado }`
+  mesmo que o pagamento não exista, sem revelar detalhes; erros de
+  configuração devolvem `503`.
+- `campanha/ver` e `metodo/listar` enriquecem os métodos com `online`,
+  `requerTelefone`, `codigo`, `prefixos` e `maximo` (para a UI mostrar o campo
+  de telefone e validar limites) e `campanha/ver` expõe
+  `pagamentos: { modo, simulado, onlineDisponivel }` para avisar o utilizador
+  quando os pagamentos online estão em simulação ou indisponíveis.
+- `doacao/minhas` inclui o `pagamento` de cada doação e devolve
+  `estatisticas` apenas com doações confirmadas (mais a contagem `pendentes`);
+  o recibo inclui o estado/pagamento. O histórico mostra os estados
+  `pendente`/`falhada` e o motivo da falha.
 - A API não introduz SQL injection (usa os DAOs com prepared statements), não
-  guarda credenciais no código, exige sessão/CSRF e não abre CORS.
+  guarda credenciais no código, exige sessão/CSRF e não abre CORS. Os segredos
+  da ePay e do Resend são lidos de variáveis de ambiente ou de ficheiros
+  `backend/config/*.local.php` ignorados pelo Git.
 
 ### 13.5 Regras de negócio replicadas na UI
 
@@ -1431,9 +1599,8 @@ Notas de implementação:
   estão de acordo antes de publicar.
 - **Rejeição:** motivo obrigatório com pelo menos 15 caracteres (JS e API).
 - **Recuperação de password:** e-mail válido obrigatório; link de uso único
-  válido por 30 minutos; nova password com pelo menos 6 caracteres e igual à
-  confirmação. O link é apresentado na UI apenas quando o servidor não consegue
-  enviar e-mail e o fallback local está activo.
+  válido por 30 minutos; nova password com pelo menos 8 caracteres e igual à
+  confirmação. O link nunca é exposto na API nem na UI.
 - **Prestação de contas:** despesa limitada ao saldo disponível
   (`valorUtilizado <= valorArrecadado - totalUtilizado`), data não futura,
   comprovativo opcional (PDF/JPG/PNG até 10 MB); o ficheiro é apagado quando a
@@ -1442,7 +1609,7 @@ Notas de implementação:
   criador; o formulário mostra o motivo da rejeição e o botão “Guardar e
   reenviar”.
 - **Recibo:** só o apoiador dono da doação (ou perfis autorizados) pode
-  consultar; caso contrário mostra “Sem permissão para consultar este recibo.”.
+  consultar e enviar por e-mail; caso contrário mostra “Sem permissão para consultar este recibo.”. O envio (`doacao/emailRecibo`) reutiliza essa autorização, valida o destinatário (por omissão o e-mail da conta) e envia o recibo em texto e HTML pelo Resend.
 - **Notificações:** apenas as do próprio utilizador; “Marcar como lida” e
   “Marcar todas como lidas” actualizam o badge e o ponto `.ping` da topbar.
 - **Validação visível:** formulários novos usam `novalidate` e as regras
@@ -1522,7 +1689,7 @@ CrowdLink/
 │   │   prestacao-contas.html, minhas-doacoes.html, perfil.html, recibo.html
 │   ├── admin/
 │   │   ├── pendentes.html, publicadas.html, validar.html,
-│   │   └── utilizadores.html, relatorios.html
+│   │   └── utilizadores.html, perfis.html, relatorios.html
 │   └── assets/
 │       ├── css/apoia.css, bootstrap.min.css
 │       ├── js/apoia.js, publicas.js, auth.js, painel.js, admin.js,
@@ -1535,28 +1702,35 @@ CrowdLink/
 │   │   │   ├── basic.php
 │   │   │   ├── ValidarDados.php
 │   │   │   ├── recuperacao.php
+│   │   │   ├── pagamentos.php
 │   │   │   └── foto_campanha.php
 │   │   ├── Controllers/
 │   │   │   ├── AuthApiController.php          ├── CampanhaApiController.php
 │   │   │   ├── CategoriaApiController.php     ├── MetodoApiController.php
-│   │   │   ├── DoacaoApiController.php        ├── PrestacaoApiController.php
-│   │   │   ├── UtilizadorApiController.php    ├── NotificacaoApiController.php
-│   │   │   ├── AnexoApiController.php         └── RelatorioApiController.php
+│   │   │   ├── DoacaoApiController.php        ├── PagamentoApiController.php
+│   │   │   ├── PrestacaoApiController.php     ├── UtilizadorApiController.php
+│   │   │   ├── NotificacaoApiController.php   ├── AnexoApiController.php
+│   │   │   ├── PerfilApiController.php        └── RelatorioApiController.php
 │   │   └── Services/
 │   │       ├── AnexoService.php               ├── CampanhaService.php
 │   │       ├── CategoriaService.php           ├── DoacaoService.php
-│   │       ├── NotificacaoService.php         ├── PrestacaoContasService.php
+│   │       ├── NotificacaoService.php         ├── PagamentoService.php
+│   │       ├── PerfilService.php              ├── PrestacaoContasService.php
 │   │       ├── UtilizadorService.php          └── ValidacaoService.php
 │   ├── config/
 │   │   ├── conexao.php
 │   │   ├── recuperacao.php
+│   │   ├── pagamentos.php
 │   │   └── upload.php
 │   ├── dao/
 │   ├── model/
 │   ├── uploads/
 │   │   ├── campanhas/                       # fotos das campanhas
 │   │   └── .gitkeep
-│   └── database/apoia.sql
+│   └── database/
+│       ├── apoia.sql
+│       ├── migracao_pagamentos.sql
+│       └── migracao_perfis.sql
 ├── docs/DOCUMENTACAO.md
 ├── README.md
 ├── LICENSE
@@ -1575,6 +1749,124 @@ Os DAOs, modelos, `backend/config/` e `backend/database/` mantiveram-se por sere
 pela API. Não foi executado nenhum SQL destrutivo nem removidos dados que não
 fossem criados pelos próprios testes.
 
+### 13.8 Pagamentos online / mobile money (ePay)
+
+- **Configuração:** `backend/config/pagamentos.php` (ePay API
+  `https://checkout.epay.co.mz/api/v1`). Variáveis de ambiente:
+  `EPAY_SECRET_KEY`, `EPAY_API_URL`, `EPAY_WEBHOOK_URL`,
+  `PAGAMENTOS_URL_PUBLICA`; overrides alternativos em
+  `backend/config/pagamentos.local.php` (ignorado pelo Git). Nunca guardar a
+  chave no frontend nem no repositório.
+- **Modos:** `auto` (usa ePay se houver chave; localmente sem chave cai em
+  `simulado`; noutro host sem chave fica `indisponivel` e `doacao/criar`
+  devolve `503`), `epay` (exige chave) e `simulado` (testes locais).
+- **Fluxo ePay:** criar pagamento (`POST /v1/payments`, com
+  `Idempotency-Key`) → pedido de PIN (`POST /v1/payments/{id}/charge` com
+  `method`, `phone`, `customer_*`) → polling `GET /v1/payments/{id}/status` e/ou
+  webhook assinado (`callback_url` HTTPS). A chave vai apenas no servidor em
+  `Authorization: Bearer …`. Os URL de retorno/cancelamento e o webhook são
+  derivados de `urlPublica` (ou das variáveis próprias).
+- **Webhook:** `backend/api/index.php?object=pagamento&funcao=webhook`; aceita
+  apenas POST, valida `X-EducavelPay-Signature` (HMAC-SHA256 hex do corpo bruto
+  com a chave secreta) e rejeita com `401` sem assinatura válida. Não usa CSRF
+  nem sessão. Confirmação idempotente (`pagamento` pago + `doacao` confirmada +
+  crédito único à campanha); falha/cancelamento marca a doação como `falhada`
+  sem crédito; webhooks repetidos ou fora de ordem não duplicam valores e um
+  pagamento pago nunca recua.
+- **Modo simulado:** confirma após `simuladoAtrasoSegundos` (5 s por omissão);
+  os telefones terminados em `0000001` a `0000004` simulam timeout,
+  saldo/PIN recusado, erro do operador e cancelamento, como o banco de testes
+  da ePay. A UI mostra o aviso “Simulação local: nenhum valor real está a ser
+  cobrado”. Nenhum valor real é movimentado.
+- **Métodos e limites:** M-Pesa (prefixos 84/85, até 250 000 MT), e-Mola
+  (prefixos 86/87, até 25 000 MT). Transferência bancária e Cartão são
+  registados como pendentes, sem crédito à campanha e sem pagamento online.
+- **Base de dados:** tabela `pagamento` (1:1 com `doacao`, `idTransacao` e
+  `referenciaExterna` únicas, estados `pendente`/`pago`/`falhado`/`cancelado`)
+  e índice `idx_doacao_estado`; migração em
+  `backend/database/migracao_pagamentos.sql`.
+- **Testes realizados (29/12/2026):** validação de sintaxe; modo simulado
+  (confirmação após ~5 s, crédito único, falha e-Mola, validações de prefixo e
+  tecto, transferência pendente, `minhas` com estados); simulação com servidor
+  mock da API ePay (create/charge/status autenticados com `Bearer` e
+  `Idempotency-Key`, webhook `paid`/`failed` assinado, assinatura inválida →
+  `401` sem efeitos, webhook repetido idempotente, valor divergente recusado,
+  chave errada do provedor → `502` e doação `falhada`, servidor inacessível →
+  `502` sem crédito). Dados de teste removidos e campanha restaurada ao valor
+  original.
+- **Limitações:** em produção é necessária chave ePay real (`sk_test_…` ou
+  `sk_live_…`) e URL pública HTTPS para receber webhooks; sem isso o fluxo
+  local usa a simulação. O reembolso/estorno e a conciliação bancária não estão
+  automatizados.
+
+### 13.9 Perfis e funcionalidades (`admin/perfis.html`)
+
+- **Objectivo:** ecrã administrativo simples para criar perfis e associar ou
+  remover funcionalidades de um perfil existente.
+- **Base de dados:** `perfil` (nome único, descrição), `funcionalidade` (nome
+  único, descrição) e `perfil_funcionalidade` (N:M com chaves estrangeiras em
+  cascata). Migração em `backend/database/migracao_perfis.sql`; o `apoia.sql`
+  já inclui o esquema e os dados iniciais (perfis Administrador, Criador e
+  Apoiador; 10 funcionalidades; 18 associações).
+- **API (`object=perfil`, apenas administrador):** `listar` (perfis com as
+  funcionalidades e catálogo completo), `criar` (nome, descrição opcional e
+  lista opcional de funcionalidades), `adicionarFuncionalidade` (por
+  `idFuncionalidade` existente ou `nomeFuncionalidade` nova, reutilizando se já
+  existir) e `removerFuncionalidade`. Todas as escritas exigem POST + CSRF e
+  são validadas no `PerfilService`; nomes duplicados e associações repetidas
+  devolvem `422` com mensagem em `campos`.
+- **Frontend:** `frontend/admin/perfis.html` + `iniciarPerfis()` em
+  `frontend/assets/js/admin.js`; item «Perfis» na sidebar e no rodapé de
+  administração (`apoia.js`). Cada cartão de perfil lista as funcionalidades
+  associadas, permite remover (com confirmação) e abrir o modal «Adicionar
+  funcionalidade»; o botão «Novo perfil» abre um modal com nome, descrição e
+  checkboxes das funcionalidades iniciais.
+- **Integração real com permissões:** os perfis base `Administrador`,
+  `Criador` e `Apoiador` correspondem aos tipos de conta
+  (`administrador`, `criador`, `apoiador`). `PerfilService::funcionalidadesDoTipo()`
+  lê as funcionalidades associadas ao perfil e a sessão/`auth/me` inclui o array
+  `funcionalidades`. O backend valida cada acção com
+  `exigirFuncionalidadeApi()` (`Auth.php`), em conjunto com `exigirTipoApi()`
+  onde aplicável:
+  - «Contribuir para campanhas» — `doacao/criar`; criadores e administradores
+    passam a poder doar (é garantida uma linha em `apoiador` com o mesmo
+    `idUtilizador` via `UtilizadorDAO::garantirApoiador()`, sem mudar o tipo
+    principal); também controla `permissoes.podeDoar` em `campanha/ver`.
+  - «Consultar doações e recibos» — `doacao/minhas`, estatísticas de doações no
+    perfil e páginas/menus de histórico.
+  - «Criar e gerir campanhas» — `campanha/criar`, `editar`, `encerrar`,
+    `verificarTitulo`, `minhas`, `podeEditar`/`podeEncerrar` e páginas
+    `painel.html`, `nova-campanha.html`, `editar-campanha.html`.
+  - «Submeter prestação de contas» — `prestacao/listar`, `criar`, `apagar`,
+    `podeGerirContas` e página `prestacao-contas.html`.
+  - «Validar campanhas» — `campanha/pendentes`, `publicadas`, `aprovar`,
+    `rejeitar`, `suspender`, `podeValidar`/`podeSuspender` e páginas de
+    administração de campanhas.
+  - «Gerir utilizadores» — `utilizador/listar`, `bloquear`, `activar`, `apagar`.
+  - «Consultar relatórios» — `relatorio/resumo` e `relatorio/csv`.
+  - «Gerir perfis e funcionalidades» — o ecrã/API `object=perfil` continua
+    reservado ao tipo `administrador` e permanece sempre disponível para evitar
+    bloqueios de acesso.
+- **Frontend:** `Apoia.temFuncionalidade(nome)` e `Apoia.homePerfil(tipo)`
+  (`apoia.js`) adaptam header, sidebar, rodapé e redireccionamentos; os `body`
+  usam `data-funcionalidade` e elementos podem usar o mesmo atributo para
+  mostrar/ocultar. `publicas.js` activa/desactiva o botão «Contribuir agora» e
+  o modal de doação; `painel.js` deixa de restringir o histórico a contas
+  `apoiador` e passa a depender da funcionalidade. O aviso em
+  `admin/perfis.html` explica que as funcionalidades têm efeito imediato.
+- **Testes realizados (30/12/2026):** `php -l` nos ficheiros PHP,
+  `node --check` no JS, `git diff --check`, migração aplicada à base local,
+  login administrativo via API e fluxo `listar` → `criar` →
+  `adicionarFuncionalidade` (nova) → `removerFuncionalidade`. Testado também o
+  fluxo real: adicionar «Contribuir para campanhas» ao Criador → `auth/me`
+  inclui a funcionalidade → `campanha/ver` devolve `podeDoar: true` →
+  `doacao/criar` cria doação confirmada de 50 MT com `idApoiador = 2` e linha
+  em `apoiador` → `doacao/minhas` sem «Consultar doações e recibos» devolve
+  `403` → remover a funcionalidade volta a `podeDoar: false` e `doacao/criar`
+  devolve `403`. Confirmado que, sem «Validar campanhas», o administrador perde
+  `campanha/pendentes` mas mantém `perfil/listar`; dados de teste limpos e
+  perfis repostos no estado inicial (Criador: 1, 2, 5, 6; Administrador: 1–10).
+
 ---
 
 ## Anexo A — Tabela ↔ ficheiros
@@ -1585,11 +1877,13 @@ fossem criados pelos próprios testes.
 | Campanha      | `Campanha.php`                | `CampanhaDAO.php`        | `CampanhaService.php`        | index, explorar, campanha, painel, nova-campanha |
 | Categoria     | `Categoria.php`               | `CategoriaDAO.php`       | `CategoriaService.php`       | explorar, nova-campanha                          |
 | Doação      | `Doacao.php`                  | `DoacaoDAO.php`          | `DoacaoService.php`          | campanha, minhas-doacoes, recibo                 |
+| Pagamento   | `Pagamento.php`               | `PagamentoDAO.php`       | `PagamentoService.php`       | campanha (modal de doação), minhas-doacoes, recibo |
 | Validação   | `Validacao.php`               | `ValidacaoDAO.php`       | `ValidacaoService.php`       | admin/pendentes, admin/validar                   |
 | Prestação   | `PrestacaoContas.php`         | `PrestacaoContasDAO.php` | `PrestacaoContasService.php` | prestacao-contas, campanha                       |
 | Anexo         | `Anexo.php`                   | `AnexoDAO.php`           | `AnexoService.php`           | campanha, prestacao-contas, admin/validar        |
 | Notificação | `Notificacao.php`             | `NotificacaoDAO.php`     | `NotificacaoService.php`     | perfil, admin/validar                            |
 | Método       | `MetodoPagamento.php`         | `MetodoPagamentoDAO.php` | —                             | campanha, minhas-doacoes, recibo                 |
+| Perfil / Funcionalidade | `Perfil.php`, `Funcionalidade.php` | `PerfilDAO.php` | `PerfilService.php` | admin/perfis |
 
 ## Anexo B — Perfis e permissões
 

@@ -7,6 +7,7 @@
 
     const A = window.Apoia;
     const estado = { campanha: null };
+    const doacaoEspera = { idDoacao: 0, timer: null, intervalo: 5, erros: 0, inicio: 0 };
 
     /* ---------- Auxiliares ---------- */
 
@@ -243,7 +244,7 @@
         $('#campanha-criador').html(
             '<span class="avatar lg">' + A.esc(criador.iniciais) + '</span>' +
             '<div><b>' + A.esc(criador.nome) + '</b>' +
-            '<div class="text-sm text-muted">' + A.esc(criador.email) + ' · criador</div></div>'
+            '<div class="text-sm text-muted">' + (criador.email ? A.esc(criador.email) + ' · ' : '') + 'criador</div></div>'
         );
 
         $('#campanha-badges').html(
@@ -329,8 +330,15 @@
                 '<div><b>' + A.esc(c.prazo) + '</b><div class="text-muted">' + A.dataLonga(c.dataLimite) + '</div></div>' +
             '</div>';
 
+        const uCampanha = A.utilizador;
+        const podeContribuir = !uCampanha || A.temFuncionalidade('Contribuir para campanhas');
         if (c.aceitaDoacoes) {
-            cartaoDoar += '<button class="btn btn-primary btn-lg btn-block mt-24" type="button" id="btn-contribuir">Contribuir agora</button>';
+            if (podeContribuir) {
+                cartaoDoar += '<button class="btn btn-primary btn-lg btn-block mt-24" type="button" id="btn-contribuir">Contribuir agora</button>';
+            } else {
+                cartaoDoar += '<button class="btn btn-primary btn-lg btn-block mt-24" type="button" disabled>Contribuir agora</button>' +
+                    '<p class="text-xs text-muted mt-8 mb-0 text-center">A funcionalidade «Contribuir para campanhas» não está activa para o seu perfil.</p>';
+            }
         } else {
             let texto = 'Doações encerradas';
             if (c.estado === 'aprovada') texto = 'Prazo terminado';
@@ -346,7 +354,8 @@
         $('#campanha-metodos').html(metodos.length === 0
             ? '<span class="text-sm text-muted">Sem métodos definidos.</span>'
             : metodos.map(function (m) {
-                return '<span class="badge badge-dark">' + A.esc(m.nome) + '</span>';
+                const titulo = m.online ? 'Pagamento confirmado no telemóvel' : 'Registo manual';
+                return '<span class="badge badge-dark" title="' + A.esc(titulo) + '">' + A.esc(m.nome) + '</span>';
             }).join(''));
 
         /* Acções de gestão (criador / administrador) */
@@ -386,17 +395,87 @@
             'Sem campanhas relacionadas', 'Não existem outras campanhas publicadas.');
     }
 
+    function pararEsperaDoacao() {
+        if (doacaoEspera.timer) {
+            clearTimeout(doacaoEspera.timer);
+            doacaoEspera.timer = null;
+        }
+        doacaoEspera.idDoacao = 0;
+        doacaoEspera.erros = 0;
+        doacaoEspera.inicio = 0;
+    }
+
+    function metodoDoacaoPorId(id) {
+        const metodos = (estado.campanha && estado.campanha.metodos) || [];
+        for (let i = 0; i < metodos.length; i++) {
+            if (String(metodos[i].id) === String(id)) return metodos[i];
+        }
+        return null;
+    }
+
+    function metodoDoacaoOnline(m) {
+        if (!m) return false;
+        if (typeof m.online === 'boolean') return m.online;
+        return /^(m[\s-]?pesa|e[\s-]?mola|izi)$/i.test(String(m.nome || '').trim());
+    }
+
+    function prefixosDoMetodo(m) {
+        if (m && Array.isArray(m.prefixos) && m.prefixos.length > 0) return m.prefixos;
+        const nome = String((m && m.nome) || '').toLowerCase();
+        if (nome.indexOf('mola') !== -1) return ['86', '87'];
+        return ['84', '85'];
+    }
+
+    function normalizarTelefone(valor) {
+        let digitos = String(valor || '').replace(/\D+/g, '');
+        if (digitos.length === 13 && digitos.substring(0, 3) === '258') digitos = digitos.substring(3);
+        else if (digitos.length === 10 && digitos.charAt(0) === '0') digitos = digitos.substring(1);
+        return /^8[4-7]\d{7}$/.test(digitos) ? digitos : '';
+    }
+
+    function formatarTelefone(valor) {
+        const digitos = String(valor || '').replace(/\D+/g, '');
+        if (digitos.length !== 9) return String(valor || '');
+        return '+258 ' + digitos.substring(0, 2) + ' ' + digitos.substring(2, 5) + ' ' + digitos.substring(5, 9);
+    }
+
+    function atualizarCamposPagamento($form) {
+        const idMetodo = parseInt($form.find('[name="idMetodoPagamento"]').val(), 10) || 0;
+        const m = metodoDoacaoPorId(idMetodo);
+        const online = metodoDoacaoOnline(m);
+        const $campoTelefone = $form.find('#doar-telefone-campo');
+        const $telefone = $form.find('#doar-telefone');
+        const $valor = $form.find('#doar-valor');
+
+        if (!online) {
+            $campoTelefone.addClass('oculto');
+            $telefone.prop('required', false).removeClass('campo-invalido');
+            $campoTelefone.find('.campo-erro').remove();
+            $valor.removeAttr('max');
+            return;
+        }
+
+        const prefixos = prefixosDoMetodo(m);
+        $campoTelefone.removeClass('oculto');
+        $telefone.prop('required', true).attr('placeholder', (prefixos[0] || '84') + ' 123 4567');
+        if (m && Number(m.maximo) > 0) {
+            $valor.attr('max', Number(m.maximo));
+        } else {
+            $valor.removeAttr('max');
+        }
+    }
+
     function abrirModalDoar() {
         const c = estado.campanha;
         if (!c) return;
 
+        pararEsperaDoacao();
         const u = A.utilizador;
         const $conteudo = $('#modal-doar-conteudo');
         const cabecalho =
             '<div class="modal-header">' +
                 '<div>' +
                     '<h3 class="modal-title" id="modal-doar-titulo">Contribuir para esta campanha</h3>' +
-                    '<p class="text-sm text-muted mb-0">Escolha um valor ou indique outro montante.</p>' +
                 '</div>' +
                 '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>' +
             '</div>';
@@ -407,17 +486,17 @@
                 cabecalho +
                 '<div class="modal-body">' +
                     '<div class="alert alert-warning">' + A.icone('lock') +
-                        '<div><b>Precisa de iniciar sessão</b>Entre com uma conta de apoiador para contribuir.</div>' +
+                        '<div><b>Precisa de iniciar sessão</b>Entre na sua conta para contribuir.</div>' +
                     '</div>' +
                     '<a class="btn btn-primary btn-block" href="entrar.html?next=' + next + '">Entrar</a>' +
                 '</div>'
             );
-        } else if (u.tipo !== 'apoiador') {
+        } else if (!A.temFuncionalidade('Contribuir para campanhas')) {
             $conteudo.html(
                 cabecalho +
                 '<div class="modal-body">' +
                     '<div class="alert alert-info">' + A.icone('alert') +
-                        '<div><b>Perfil sem permissão</b>Apenas contas de apoiador podem registar doações.</div>' +
+                        '<div><b>Perfil sem permissão</b>A funcionalidade «Contribuir para campanhas» não está activa para o seu perfil. Contacte a administração se pretender contribuir.</div>' +
                     '</div>' +
                 '</div>'
             );
@@ -425,15 +504,11 @@
             const opcoes = (c.metodos || []).map(function (m) {
                 return '<option value="' + Number(m.id) + '">' + A.esc(m.nome) + '</option>';
             }).join('');
-            const rapidos = [200, 500, 1000, 2500, 5000, 10000].map(function (valor) {
-                return '<button type="button" data-valor="' + valor + '">' + A.numero(valor) + '</button>';
-            }).join('');
 
             $conteudo.html(
                 cabecalho +
                 '<form id="form-doar" novalidate>' +
                     '<div class="modal-body">' +
-                        '<div class="donate-amounts" id="doar-montantes">' + rapidos + '</div>' +
                         '<div class="field">' +
                             '<label for="doar-valor">Montante (MT) <span class="req">*</span></label>' +
                             '<div class="input-group">' +
@@ -445,6 +520,13 @@
                             '<label for="doar-metodo">Método de pagamento <span class="req">*</span></label>' +
                             '<select class="select" id="doar-metodo" name="idMetodoPagamento">' + opcoes + '</select>' +
                         '</div>' +
+                        '<div class="field oculto" id="doar-telefone-campo">' +
+                            '<label for="doar-telefone">Número de telemóvel <span class="req">*</span></label>' +
+                            '<div class="input-group">' +
+                                '<span class="addon">+258</span>' +
+                                '<input class="input" id="doar-telefone" name="telefone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="20" placeholder="84 123 4567">' +
+                            '</div>' +
+                        '</div>' +
                         '<label class="check mt-8">' +
                             '<input type="checkbox" name="anonima" value="1">' +
                             '<span>Quero que a minha doação apareça como anónima.</span>' +
@@ -454,21 +536,151 @@
                         '<button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>' +
                         '<button class="btn btn-primary" type="submit">Confirmar doação</button>' +
                     '</div>' +
-                '</form>'
+                '</form>' +
+                '<div id="doar-espera" class="oculto"></div>'
             );
 
-            $conteudo.find('#doar-montantes button').on('click', function () {
-                $conteudo.find('#doar-montantes button').removeClass('is-active');
-                $(this).addClass('is-active');
-                const $campo = $conteudo.find('#doar-valor');
-                $campo.val($(this).data('valor')).removeClass('campo-invalido');
-                $campo.closest('.field').find('.campo-erro').remove();
+            const $form = $conteudo.find('#form-doar');
+            atualizarCamposPagamento($form);
+
+            $conteudo.find('#doar-metodo').on('change', function () {
+                atualizarCamposPagamento($form);
             });
 
-            $conteudo.find('#form-doar').on('submit', submeterDoacao);
+            $form.on('submit', submeterDoacao);
         }
 
         A.abrirModal('#modal-doar');
+    }
+
+    function atualizarCampanhaAposDoacao() {
+        const c = estado.campanha;
+        if (!c) return;
+        function ativarContribuicoes() {
+            $('.tabs .tab').removeClass('is-active').filter('[data-tab="contribuicoes"]').addClass('is-active');
+            $('.tab-panel').removeClass('is-active').filter('[data-panel="contribuicoes"]').addClass('is-active');
+        }
+        ativarContribuicoes();
+        return A.get('campanha', 'ver', { id: c.id }).then(function (actualizada) {
+            renderCampanha(actualizada);
+            ativarContribuicoes();
+        }).catch(function () { /* a doação já foi registada */ });
+    }
+
+    function agendarConsultaDoacao(idDoacao, $form, atrasoMs) {
+        if (doacaoEspera.timer) clearTimeout(doacaoEspera.timer);
+        doacaoEspera.timer = setTimeout(function () {
+            if (doacaoEspera.idDoacao !== idDoacao) return;
+            if (doacaoEspera.inicio && (Date.now() - doacaoEspera.inicio) > 180000) {
+                mostrarFalhaPagamento('O tempo para confirmar o pagamento terminou. Se já pagou, consulte o histórico de doações.', $form);
+                return;
+            }
+            A.get('doacao', 'estadoPagamento', { idDoacao: idDoacao }).then(function (res) {
+                if (doacaoEspera.idDoacao !== idDoacao) return;
+                doacaoEspera.erros = 0;
+                const pg = (res && res.pagamento) || {};
+                if (res && (res.estado === 'confirmada' || pg.estado === 'pago')) {
+                    pararEsperaDoacao();
+                    A.fecharModal('#modal-doar');
+                    A.toast('Doação confirmada com sucesso. Obrigado pelo seu apoio.', 'success');
+                    atualizarCampanhaAposDoacao();
+                    return;
+                }
+                if (res && (res.estado === 'falhada' || pg.estado === 'falhado' || pg.estado === 'cancelado')) {
+                    mostrarFalhaPagamento(pg.mensagemFalha || 'O pagamento não foi concluído.', $form);
+                    return;
+                }
+                const $detalhe = $('#doar-espera-detalhe');
+                if (res && res.restanteSegundos !== null && res.restanteSegundos !== undefined) {
+                    const segundos = Math.max(0, Number(res.restanteSegundos) || 0);
+                    $detalhe.text(segundos > 0
+                        ? 'A aguardar confirmação… Tem cerca de ' + segundos + ' segundos para confirmar no telemóvel.'
+                        : 'O tempo de confirmação está a terminar. A verificar o estado final…');
+                } else if (res && res.aviso) {
+                    $detalhe.text(res.aviso);
+                } else {
+                    $detalhe.text('A aguardar confirmação no telemóvel…');
+                }
+                const intervalo = Math.max(1, Number(res && res.intervaloSegundos) || doacaoEspera.intervalo);
+                doacaoEspera.intervalo = intervalo;
+                agendarConsultaDoacao(idDoacao, $form, intervalo * 1000);
+            }).catch(function () {
+                if (doacaoEspera.idDoacao !== idDoacao) return;
+                doacaoEspera.erros++;
+                if (doacaoEspera.erros <= 5) {
+                    $('#doar-espera-detalhe').text('Ligação instável. A tentar consultar o estado novamente…');
+                    agendarConsultaDoacao(idDoacao, $form, Math.min(doacaoEspera.intervalo * 1000, 8000));
+                } else {
+                    mostrarFalhaPagamento('Não foi possível confirmar o estado do pagamento. Verifique o histórico de doações antes de tentar novamente.', $form);
+                }
+            });
+        }, atrasoMs || doacaoEspera.intervalo * 1000);
+    }
+
+    function mostrarFalhaPagamento(mensagem, $form) {
+        pararEsperaDoacao();
+        const $espera = $('#modal-doar-conteudo #doar-espera');
+        $espera.removeClass('oculto').html(
+            '<div class="modal-body">' +
+                '<div class="alert alert-danger">' + A.icone('alert') +
+                    '<div><b>Pagamento não concluído</b>' + A.esc(mensagem || 'Não foi possível concluir o pagamento.') + '</div>' +
+                '</div>' +
+                '<p class="text-sm text-muted mb-0">Nenhum valor foi cobrado. Pode tentar novamente com outro número ou método de pagamento.</p>' +
+            '</div>' +
+            '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-outline" data-bs-dismiss="modal">Fechar</button>' +
+                '<button type="button" class="btn btn-primary" id="btn-doar-tentar-novamente">Tentar novamente</button>' +
+            '</div>'
+        );
+        $espera.find('#btn-doar-tentar-novamente').on('click', function () {
+            $espera.addClass('oculto').empty();
+            $form.removeClass('oculto');
+            const $btn = $form.find('button[type="submit"]');
+            A.botaoOcupado($btn, false);
+            $form.find('[name="telefone"]').trigger('focus');
+        });
+    }
+
+    function mostrarEsperaPagamento(res, $form) {
+        const pg = res.pagamento || {};
+        const idDoacao = Number(res.id) || Number(pg.idDoacao) || 0;
+        const telefoneInformado = $form.find('[name="telefone"]').val();
+        const telefone = pg.telefoneFormatado || formatarTelefone(pg.telefone || telefoneInformado);
+        const metodoNome = pg.metodoNome || 'Mobile money';
+        const valor = Number(String($form.find('[name="valor"]').val() || '').replace(',', '.')) || 0;
+        const simulado = !!(res.simulado || pg.simulado);
+
+        pararEsperaDoacao();
+        doacaoEspera.idDoacao = idDoacao;
+        doacaoEspera.intervalo = Math.max(1, Number(res.pollingInterval) || 5);
+        doacaoEspera.erros = 0;
+        doacaoEspera.inicio = Date.now();
+
+        const $espera = $('#modal-doar-conteudo #doar-espera');
+        $form.addClass('oculto');
+        $espera.removeClass('oculto').html(
+            '<div class="modal-body">' +
+                '<div class="alert alert-info">' + A.icone('clock') +
+                    '<div><b>A aguardar confirmação no telemóvel</b>' +
+                    'Pedido de <b>' + A.esc(A.mt2(valor)) + '</b> enviado para <b>' + A.esc(telefone) + '</b> (' + A.esc(metodoNome) + '). ' +
+                    'Introduza o PIN no telemóvel para autorizar o pagamento.' +
+                    (simulado
+                        ? '<div class="text-sm mt-8"><b>Simulação local:</b> nenhum valor real está a ser cobrado.</div>'
+                        : '') +
+                    '</div>' +
+                '</div>' +
+                '<p class="text-sm text-muted mb-0" id="doar-espera-detalhe">' + A.esc(res.mensagem || 'A confirmar o pagamento…') + '</p>' +
+            '</div>' +
+            '<div class="modal-footer">' +
+                '<button type="button" class="btn btn-outline" data-bs-dismiss="modal">Fechar</button>' +
+            '</div>'
+        );
+
+        if (idDoacao > 0) {
+            agendarConsultaDoacao(idDoacao, $form);
+        } else {
+            mostrarFalhaPagamento('Não foi possível acompanhar o pagamento. Consulte o histórico de doações.', $form);
+        }
     }
 
     function submeterDoacao(e) {
@@ -477,14 +689,23 @@
         const c = estado.campanha;
         if (!c) return;
 
-        const erros = A.validar($form, [
+        const idMetodo = parseInt($form.find('[name="idMetodoPagamento"]').val(), 10) || 0;
+        const metodo = metodoDoacaoPorId(idMetodo);
+        const online = metodoDoacaoOnline(metodo);
+        const prefixos = prefixosDoMetodo(metodo);
+        const nomeMetodo = (metodo && metodo.nome) ? metodo.nome : 'mobile money';
+
+        const regras = [
             {
                 campo: 'valor',
                 obrigatorio: true,
                 msgObrigatorio: 'Indique o montante da doação.',
-                validar: function (valor) {
-                    const numero = Number(valor);
+                validar: function (valorTexto) {
+                    const numero = Number(String(valorTexto).replace(',', '.'));
                     if (!isFinite(numero) || numero < 50) return 'O valor mínimo da doação é 50 MT.';
+                    if (online && metodo && Number(metodo.maximo) > 0 && numero > Number(metodo.maximo)) {
+                        return 'O valor máximo para ' + nomeMetodo + ' é ' + A.mt(metodo.maximo) + '.';
+                    }
                     return '';
                 }
             },
@@ -493,8 +714,25 @@
                 obrigatorio: true,
                 msgObrigatorio: 'Escolha um método de pagamento.'
             }
-        ]);
+        ];
 
+        if (online) {
+            regras.push({
+                campo: 'telefone',
+                obrigatorio: true,
+                msgObrigatorio: 'Indique o número de telemóvel para o pagamento.',
+                validar: function (valorTelefone) {
+                    const numero = normalizarTelefone(valorTelefone);
+                    if (!numero) return 'Indique um número de telemóvel moçambicano válido (9 dígitos, ex.: 84 123 4567).';
+                    if (prefixos.indexOf(numero.substring(0, 2)) === -1) {
+                        return 'Para ' + nomeMetodo + ' use um número que comece por ' + prefixos.join(' ou ') + '.';
+                    }
+                    return '';
+                }
+            });
+        }
+
+        const erros = A.validar($form, regras);
         if (A.temErros(erros)) {
             A.mostrarErros($form, erros, 'Verifique os dados da doação.');
             return;
@@ -502,26 +740,36 @@
 
         const dados = {
             idCampanha: c.id,
-            idMetodoPagamento: parseInt($form.find('[name="idMetodoPagamento"]').val(), 10) || 0,
-            valor: Number($form.find('[name="valor"]').val()),
+            idMetodoPagamento: idMetodo,
+            valor: Number(String($form.find('[name="valor"]').val()).replace(',', '.')),
             anonima: $form.find('[name="anonima"]').is(':checked')
         };
+        if (online) {
+            dados.telefone = normalizarTelefone($form.find('[name="telefone"]').val());
+        }
+
         const $btn = $form.find('button[type="submit"]');
-        A.botaoOcupado($btn, true, 'A registar…');
+        A.limparErros($form);
+        A.botaoOcupado($btn, true, online ? 'A enviar pedido…' : 'A registar…');
 
-        A.post('doacao', 'criar', dados).then(function () {
+        A.post('doacao', 'criar', dados).then(function (res) {
+            if (res && res.estado && res.estado !== 'confirmada' && res.pagamento) {
+                mostrarEsperaPagamento(res, $form);
+                return;
+            }
+            pararEsperaDoacao();
             A.fecharModal('#modal-doar');
+            if (res && res.estado === 'pendente') {
+                A.toast(
+                    res.mensagem || 'Doação registada como pendente. Aguarda confirmação do pagamento.',
+                    'warning',
+                    'Doação pendente'
+                );
+                atualizarCampanhaAposDoacao();
+                return;
+            }
             A.toast('Doação registada com sucesso. Obrigado pelo seu apoio.', 'success');
-
-            /* Mostrar a aba das contribuições actualizada. */
-            $('.tabs .tab').removeClass('is-active').filter('[data-tab="contribuicoes"]').addClass('is-active');
-            $('.tab-panel').removeClass('is-active').filter('[data-panel="contribuicoes"]').addClass('is-active');
-
-            return A.get('campanha', 'ver', { id: c.id }).then(function (actualizada) {
-                renderCampanha(actualizada);
-                $('.tabs .tab').removeClass('is-active').filter('[data-tab="contribuicoes"]').addClass('is-active');
-                $('.tab-panel').removeClass('is-active').filter('[data-panel="contribuicoes"]').addClass('is-active');
-            }).catch(function () { /* a doação já foi registada */ });
+            atualizarCampanhaAposDoacao();
         }).catch(function (erro) {
             A.botaoOcupado($btn, false);
             A.mostrarErroApi($form, erro);
@@ -571,6 +819,9 @@
 
     $(function () {
         const pagina = $('body').data('page');
+        $('#modal-doar').on('hidden.bs.modal', function () {
+            pararEsperaDoacao();
+        });
         A.iniciarLayout().then(function (sessao) {
             if (!sessao) return;
             if (pagina === 'explorar') iniciarExplorar();

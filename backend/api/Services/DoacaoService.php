@@ -12,8 +12,8 @@ class DoacaoService {
         $this->dao = new DoacaoDAO();
     }
 
-    // CREATE: valor mínimo de 50 MT
-    public function registar($idApoiador, $idCampanha, $idMetodoPagamento, $valor, $anonima = false) {
+    // CREATE: regista a doação como pendente (sem creditar a campanha) até confirmação do pagamento
+    public function criarPendente($idApoiador, $idCampanha, $idMetodoPagamento, $valor, $anonima = false) {
         if ($idApoiador > 0
             && $idCampanha > 0
             && $idMetodoPagamento > 0
@@ -32,9 +32,13 @@ class DoacaoService {
                 (float) $valor,
                 date('Y-m-d H:i:s'),
                 (bool) $anonima,
-                'confirmada'
+                'pendente'
             );
-            return $this->dao->registar($doacao);
+            $id = $this->dao->registar($doacao);
+            if ($id === false) {
+                throw new Exception("Não foi possível registar a doação. Verifique os dados indicados.");
+            }
+            return $id;
         }
         return false;
     }

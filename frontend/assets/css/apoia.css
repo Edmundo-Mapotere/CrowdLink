@@ -524,12 +524,6 @@ hr{border:0;border-top:1px solid var(--line);margin:1.5rem 0;opacity:1}
 .detail-cover.tem-foto::before{display:none}
 .detail-cover .cover-tags{position:relative;z-index:2;display:flex;gap:8px;flex-wrap:wrap}
 .donate-card{position:sticky;top:96px}
-.donate-amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
-.donate-amounts button{
-  padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;
-  font:700 .85rem var(--font);color:var(--ink-2);cursor:pointer;
-}
-.donate-amounts button:hover,.donate-amounts button.is-active{border-color:var(--primary);background:var(--primary-softer);color:var(--primary-dark)}
 .creator-row{display:flex;align-items:center;gap:12px}
 .attention{display:flex;gap:12px;align-items:flex-start}
 .donor-list{display:flex;flex-direction:column;gap:14px}
@@ -704,7 +698,6 @@ hr{border:0;border-top:1px solid var(--line);margin:1.5rem 0;opacity:1}
   .step.is-active b{background:var(--primary);color:#fff}
 
   .card-foot{background:var(--bg)}
-  .donate-amounts button{background:var(--card);border-color:var(--line);color:var(--ink-2)}
   .chip{background:var(--card);border-color:var(--line);color:var(--ink-2)}
   .chip.is-active{background:var(--primary);border-color:var(--primary);color:#fff}
   .progress{--bs-progress-bg:#111827;background:#111827}
@@ -798,17 +791,87 @@ hr{border:0;border-top:1px solid var(--line);margin:1.5rem 0;opacity:1}
   .topbar{padding:12px 16px}
   .footer-grid{grid-template-columns:1fr}
   .section{padding:44px 0}
-  .donate-amounts{grid-template-columns:repeat(2,1fr)}
   .modal-footer{flex-direction:column-reverse}
   .modal-footer .btn{width:100%}
   .header-actions .btn-primary{padding:9px 14px;font-size:.85rem}
 }
 
-/* ---------- 23. Impressão (recibo) ---------- */
+/* ---------- 23. Recibo ---------- */
+.recibo-ajuda{font-size:.78rem;color:var(--muted);margin:8px 0 0;text-align:right}
+.recibo-doc{padding:0;overflow:hidden}
+.recibo-topo{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:24px;
+  padding:28px 30px;background:linear-gradient(135deg,var(--primary-softer),var(--card));
+  border-bottom:1px solid var(--line);
+}
+.recibo-marca{display:flex;align-items:center;gap:12px}
+.recibo-marca > div > b{display:block;font-size:1.25rem;line-height:1.1;color:var(--ink)}
+.recibo-marca > div > span{display:block;font-size:.76rem;color:var(--muted);margin-top:2px}
+.recibo-identidade{text-align:right}
+.recibo-identidade .recibo-tipo{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--primary)}
+.recibo-identidade h2{margin:4px 0 4px;font-size:1.5rem;color:var(--ink)}
+.recibo-identidade .recibo-codigo{font-size:.78rem;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.recibo-corpo{padding:28px 30px}
+.recibo-dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 28px}
+.recibo-item-largo{grid-column:1/-1}
+.recibo-rotulo{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.recibo-valor{font-size:.94rem;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.recibo-valor small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;margin-top:3px}
+.recibo-valor a{display:inline-block;margin-top:4px;font-size:.8rem}
+.recibo-valor-box{
+  margin-top:24px;padding:22px 24px;border-radius:14px;background:var(--primary-softer);
+  border:1px solid #d5f2ec;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.recibo-montante{font-size:2rem;font-weight:800;letter-spacing:-.03em;color:var(--primary-dark);line-height:1;white-space:nowrap}
+.recibo-estado-linha{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.recibo-aviso{
+  display:flex;align-items:flex-start;gap:10px;margin-top:16px;padding:12px 14px;
+  border-radius:12px;font-size:.84rem;border:1px solid var(--line);background:var(--card);color:var(--ink-2);
+}
+.recibo-aviso.pendente{background:var(--warning-soft);border-color:#fde68a;color:#92400e}
+.recibo-aviso.falha{background:var(--danger-soft);border-color:#fecaca;color:#991b1b}
+.recibo-aviso b{display:block;margin-bottom:2px}
+.recibo-rodape{
+  margin-top:26px;padding-top:18px;border-top:1px dashed var(--line);
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-size:.74rem;color:var(--muted);
+}
+.recibo-rodape b{color:var(--ink-2)}
+.recibo-rodape-direita{text-align:right}
+[data-tema="escuro"] .recibo-valor-box{border-color:#1e3a8a}
+[data-tema="escuro"] .recibo-aviso.pendente{border-color:#78350f;color:#fcd34d}
+[data-tema="escuro"] .recibo-aviso.falha{border-color:#7f1d1d;color:#fca5a5}
+@media (max-width:640px){
+  .recibo-topo{flex-direction:column;padding:22px}
+  .recibo-identidade{text-align:left}
+  .recibo-corpo{padding:22px}
+  .recibo-dados{grid-template-columns:1fr}
+  .recibo-valor-box{padding:18px}
+  .recibo-montante{font-size:1.65rem}
+  .recibo-rodape-direita{text-align:left}
+}
+
+/* ---------- 24. Impressão (recibo) ---------- */
 @media print{
-  .sidebar,.topbar,.page-head .btn,.site-header,.site-footer,.apoia-toast-wrap,.auth-tema{display:none !important}
+  @page{size:A4;margin:16mm}
+  .sidebar,.topbar,.page-head,.site-header,.site-footer,.apoia-toast-wrap,.auth-tema,.recibo-ajuda,.recibo-link-campanha{display:none !important}
   .app-shell,.app-main{display:block !important}
-  .page{padding:0;max-width:none}
+  .page,.page.page-estreita{padding:0;max-width:none}
   body{background:#fff;color:#000}
   .card{box-shadow:none;border-color:#ccc;background:#fff;color:#000}
+  .recibo-doc{background:#fff;color:#000;border:1px solid #d1d5db;border-radius:0}
+  .recibo-topo{
+    background:#f8fafc !important;border-bottom-color:#d1d5db;padding:18px 20px;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .recibo-corpo{padding:20px}
+  .recibo-valor-box{
+    background:#f0fdfa !important;border-color:#99f6e4;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  }
+  .recibo-marca > div > b,.recibo-identidade h2,.recibo-valor,.recibo-montante,.recibo-rodape b{color:#000 !important}
+  .recibo-marca > div > span,.recibo-identidade .recibo-codigo,.recibo-identidade .recibo-tipo,.recibo-rotulo,.recibo-rodape,.recibo-valor small{color:#475569 !important}
+  .recibo-marca .brand-mark{background:#0f766e !important;color:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  a{color:#0f766e !important;text-decoration:none}
 }

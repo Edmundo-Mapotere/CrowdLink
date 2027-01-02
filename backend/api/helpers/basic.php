@@ -16,6 +16,12 @@ function responder(array $corpo, $codigo = 200) {
     http_response_code((int) $codigo);
     header("Content-Type: application/json; charset=utf-8");
     header("Cache-Control: no-store");
+    header("X-Content-Type-Options: nosniff");
+    header("X-Frame-Options: DENY");
+    header("Referrer-Policy: no-referrer");
+    if (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") {
+        header("Strict-Transport-Security: max-age=31536000; includeSubDomains");
+    }
     echo json_encode($corpo, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -99,12 +105,43 @@ function exigirData(array $dados, $chave, $rotulo) {
     return $v;
 }
 
-function exigirOpcao(array $dados, $chave, array $permitidas, $rotulo) {
-    $v = (string) valor($dados, $chave, "");
-    if (!in_array($v, $permitidas, true)) {
-        falha($rotulo . " inválido.", 422, [$chave => "Opção inválida."]);
+/* Limita pedidos repetidos por acção e IP usando ficheiros temporários com flock. */
+function limitarApi($acao, $maximo, $janelaSegundos) {
+    $ip = trim((string) ($_SERVER["REMOTE_ADDR"] ?? "desconhecido"));
+    $dir = rtrim(sys_get_temp_dir(), "/\\") . "/apoia-rate-limit";
+    if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+        return;
     }
-    return $v;
+    $ficheiro = $dir . "/" . hash("sha256", $acao . "|" . $ip) . ".txt";
+    $fp = @fopen($ficheiro, "c+");
+    if ($fp === false) {
+        return;
+    }
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        return;
+    }
+    $linhas = explode("|", trim((string) stream_get_contents($fp)));
+    $inicio = isset($linhas[0]) ? (int) $linhas[0] : 0;
+    $contagem = isset($linhas[1]) ? (int) $linhas[1] : 0;
+    $agora = time();
+    if ($inicio <= 0 || ($agora - $inicio) >= (int) $janelaSegundos) {
+        $inicio = $agora;
+        $contagem = 0;
+    }
+    $contagem++;
+    ftruncate($fp, 0);
+    rewind($fp);
+    fwrite($fp, $inicio . "|" . $contagem);
+    fflush($fp);
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    if ($contagem > (int) $maximo) {
+        $espera = max(1, (int) $janelaSegundos - ($agora - $inicio));
+        $minutos = (int) ceil($espera / 60);
+        falha("Demasiadas tentativas. Aguarde " . $minutos . " minuto(s) e tente novamente.", 429);
+    }
 }
 
 function provinciasApi() {

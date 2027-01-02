@@ -289,10 +289,33 @@
         return Apoia._promessaSessao;
     };
 
+    Apoia.temFuncionalidade = function (nome) {
+        const u = Apoia.utilizador;
+        if (!u || !Array.isArray(u.funcionalidades)) return false;
+        return u.funcionalidades.indexOf(String(nome)) !== -1;
+    };
+
     Apoia.homePerfil = function (tipo) {
-        if (tipo === 'administrador') return Apoia.appUrl('admin/pendentes.html');
-        if (tipo === 'criador') return Apoia.appUrl('painel.html');
-        return Apoia.appUrl('minhas-doacoes.html');
+        const u = Apoia.utilizador || {};
+        const perfil = tipo || u.tipo || '';
+        if (perfil === 'administrador') {
+            if (Apoia.temFuncionalidade('Validar campanhas')) return Apoia.appUrl('admin/pendentes.html');
+            if (Apoia.temFuncionalidade('Gerir utilizadores')) return Apoia.appUrl('admin/utilizadores.html');
+            if (Apoia.temFuncionalidade('Consultar relatórios')) return Apoia.appUrl('admin/relatorios.html');
+            /* «Gerir perfis e funcionalidades» está sempre disponível ao administrador. */
+            return Apoia.appUrl('admin/perfis.html');
+        }
+        if (perfil === 'criador') {
+            if (Apoia.temFuncionalidade('Criar e gerir campanhas')) return Apoia.appUrl('painel.html');
+            if (Apoia.temFuncionalidade('Submeter prestação de contas')) return Apoia.appUrl('prestacao-contas.html');
+            if (Apoia.temFuncionalidade('Consultar doações e recibos')) return Apoia.appUrl('minhas-doacoes.html');
+            return Apoia.appUrl('index.html');
+        }
+        if (perfil === 'apoiador') {
+            if (Apoia.temFuncionalidade('Consultar doações e recibos')) return Apoia.appUrl('minhas-doacoes.html');
+            return Apoia.appUrl('index.html');
+        }
+        return Apoia.appUrl('index.html');
     };
 
     Apoia.irPara = function (url, mensagem, tipo) {
@@ -428,6 +451,32 @@
         $('[data-iniciais-utilizador]').text(u.iniciais);
     };
 
+    Apoia.perfilActual = function () {
+        return (Apoia.utilizador && Apoia.utilizador.tipo) ? Apoia.utilizador.tipo : 'visitante';
+    };
+
+    /* Mostra apenas os elementos cujo atributo data-perfis inclui o perfil actual. */
+    Apoia.aplicarElementosPorPerfil = function () {
+        const perfil = Apoia.perfilActual();
+        $('[data-perfis]').each(function () {
+            const permitidos = String($(this).attr('data-perfis') || '')
+                .split(',')
+                .map(function (p) { return $.trim(p); })
+                .filter(Boolean);
+            $(this).toggleClass('hide', permitidos.indexOf(perfil) === -1);
+        });
+        $('[data-funcionalidade]').not('body').each(function () {
+            const nomes = String($(this).attr('data-funcionalidade') || '')
+                .split(',')
+                .map(function (n) { return $.trim(n); })
+                .filter(Boolean);
+            const permitido = nomes.length === 0 || nomes.some(function (n) {
+                return Apoia.temFuncionalidade(n);
+            });
+            $(this).toggleClass('hide', !permitido);
+        });
+    };
+
     /* ---------- 6. Toasts e modais ---------- */
     Apoia.toast = function (mensagem, tipo, titulo) {
         let $wrap = $('.apoia-toast-wrap');
@@ -482,6 +531,13 @@
             activo: ['badge-success', 'Activo'],
             bloqueado: ['badge-danger', 'Bloqueado'],
             confirmada: ['badge-success', 'Confirmada'],
+            pagamento: ['badge-success', 'Pago'],
+            pago: ['badge-success', 'Pago'],
+            falhada: ['badge-danger', 'Falhada'],
+            falhado: ['badge-danger', 'Falhado'],
+            cancelado: ['badge-dark', 'Cancelado'],
+            cancelada: ['badge-dark', 'Cancelada'],
+            reembolsada: ['badge-dark', 'Reembolsada'],
         };
         const par = mapa[estado] || ['badge-dark', Apoia.nomeEstado(estado)];
         return '<span class="badge ' + par[0] + '"><span class="dot"></span>' + Apoia.esc(par[1]) + '</span>';
@@ -992,7 +1048,7 @@
         const u = Apoia.utilizador;
         const pagina = $('body').data('page') || '';
         const activoExplorar = pagina === 'explorar' ? ' is-active' : '';
-        const podeCriar = !u || u.tipo === 'criador';
+        const podeCriar = !u || (u.tipo === 'criador' && Apoia.temFuncionalidade('Criar e gerir campanhas'));
         const admin = u && u.tipo === 'administrador';
         const marca =
             '<a class="brand" href="' + Apoia.appUrl('index.html') + '">' +
@@ -1034,8 +1090,24 @@
 
     function htmlFooterPublico() {
         const u = Apoia.utilizador;
-        const podeCriar = !u || u.tipo === 'criador';
+        const podeCriar = !u || (u.tipo === 'criador' && Apoia.temFuncionalidade('Criar e gerir campanhas'));
         const admin = u && u.tipo === 'administrador';
+        const apoiador = u && u.tipo === 'apoiador';
+        const temDoacoes = u && Apoia.temFuncionalidade('Consultar doações e recibos');
+        let linksAdmin = '';
+        if (admin) {
+            if (Apoia.temFuncionalidade('Validar campanhas')) {
+                linksAdmin += '<a href="' + Apoia.appUrl('admin/pendentes.html') + '">Campanhas pendentes</a>' +
+                    '<a href="' + Apoia.appUrl('admin/publicadas.html') + '">Campanhas publicadas</a>';
+            }
+            if (Apoia.temFuncionalidade('Gerir utilizadores')) {
+                linksAdmin += '<a href="' + Apoia.appUrl('admin/utilizadores.html') + '">Utilizadores</a>';
+            }
+            linksAdmin += '<a href="' + Apoia.appUrl('admin/perfis.html') + '">Perfis</a>';
+            if (Apoia.temFuncionalidade('Consultar relatórios')) {
+                linksAdmin += '<a href="' + Apoia.appUrl('admin/relatorios.html') + '">Relatórios</a>';
+            }
+        }
         return (
             '<footer class="site-footer">' +
             '<div class="container">' +
@@ -1051,18 +1123,21 @@
                         (!u ? '<a href="' + Apoia.appUrl('registo.html') + '">Criar conta</a>' : '') +
                     '</div>' +
                     '<div>' +
-                        '<h4>Apoiador</h4>' +
+                        '<h4>' + (apoiador || !u ? 'Apoiador' : 'Conta') + '</h4>' +
                         '<a href="' + Apoia.appUrl('explorar.html') + '">Descobrir campanhas</a>' +
                         (!u
                             ? '<a href="' + Apoia.appUrl('entrar.html') + '">Entrar</a>'
-                            : '<a href="' + Apoia.appUrl('minhas-doacoes.html') + '">As minhas doações</a><a href="' + Apoia.appUrl('perfil.html') + '">Perfil</a>') +
+                            : (temDoacoes ? '<a href="' + Apoia.appUrl('minhas-doacoes.html') + '">As minhas doações</a>' : '') +
+                              '<a href="' + Apoia.appUrl('perfil.html') + '">Perfil</a>') +
                     '</div>' +
-                    '<div>' +
-                        '<h4>Administração</h4>' +
-                        (admin
-                            ? '<a href="' + Apoia.appUrl('admin/pendentes.html') + '">Campanhas pendentes</a><a href="' + Apoia.appUrl('admin/publicadas.html') + '">Campanhas publicadas</a><a href="' + Apoia.appUrl('admin/utilizadores.html') + '">Utilizadores</a><a href="' + Apoia.appUrl('admin/relatorios.html') + '">Relatórios</a>'
-                            : '<a href="' + Apoia.appUrl('entrar.html') + '">Área reservada</a>') +
-                    '</div>' +
+                    (admin || !u
+                        ? '<div>' +
+                            '<h4>Administração</h4>' +
+                            (admin
+                                ? linksAdmin
+                                : '<a href="' + Apoia.appUrl('entrar.html') + '">Área reservada</a>') +
+                          '</div>'
+                        : '') +
                 '</div>' +
                 '<div class="footer-bottom">' +
                     '<span>© 2026 Apoia — Plataforma de financiamento colectivo.</span>' +
@@ -1075,37 +1150,67 @@
 
     function htmlSidebar(u, activo) {
         const perfil = u.tipo;
-        const subtitulo = perfil === 'administrador' ? 'Administração' : (perfil === 'criador' ? 'Painel do criador' : 'Área do apoiador');
+        const ehAdmin = perfil === 'administrador';
+        const ehCriador = perfil === 'criador';
+        const ehApoiador = perfil === 'apoiador';
+        const subtitulo = ehAdmin ? 'Administração' : (ehCriador ? 'Painel do criador' : 'Área do apoiador');
 
         function item(chave, href, icone, texto) {
             return '<a class="side-link' + (chave === activo ? ' is-active' : '') + '" href="' + href + '">' +
                 Apoia.icone(icone) + ' ' + Apoia.esc(texto) + '</a>';
         }
+        function tem(nome) { return Apoia.temFuncionalidade(nome); }
+
+        const temValidar = tem('Validar campanhas');
+        const temUtilizadores = tem('Gerir utilizadores');
+        const temRelatorios = tem('Consultar relatórios');
+        const temCampanhas = tem('Criar e gerir campanhas');
+        const temPrestacao = tem('Submeter prestação de contas');
+        const temDoacoes = tem('Consultar doações e recibos');
+        const temExplorar = tem('Explorar campanhas');
 
         let principal = '';
-        if (perfil === 'administrador') {
+        if (ehAdmin && temValidar) {
             principal =
                 item('pendentes', Apoia.appUrl('admin/pendentes.html'), 'shield', 'Campanhas pendentes') +
                 item('publicadas', Apoia.appUrl('admin/publicadas.html'), 'eye', 'Campanhas publicadas');
+        } else if (ehCriador && temCampanhas) {
+            principal = item('painel', Apoia.appUrl('painel.html'), 'chart', 'Painel');
+        } else if (ehApoiador && temDoacoes) {
+            principal = item('doacoes', Apoia.appUrl('minhas-doacoes.html'), 'wallet', 'As minhas doações');
         }
-        else if (perfil === 'criador') principal = item('painel', Apoia.appUrl('painel.html'), 'chart', 'Painel');
-        else principal = item('doacoes', Apoia.appUrl('minhas-doacoes.html'), 'wallet', 'As minhas doações');
+        if (temExplorar) {
+            principal += item('explorar', Apoia.appUrl('explorar.html'), 'compass', 'Explorar campanhas');
+        }
 
         let criador = '';
-        if (perfil === 'criador') {
-            criador =
-                '<div class="side-label">Criador</div>' +
-                item('nova', Apoia.appUrl('nova-campanha.html'), 'plus', 'Nova campanha') +
-                item('prestacao', Apoia.appUrl('prestacao-contas.html'), 'file', 'Prestação de contas');
+        if (ehCriador && (temCampanhas || temPrestacao)) {
+            criador = '<div class="side-label">Criador</div>';
+            if (temCampanhas) {
+                criador += item('nova', Apoia.appUrl('nova-campanha.html'), 'plus', 'Nova campanha');
+            }
+            if (temPrestacao) {
+                criador += item('prestacao', Apoia.appUrl('prestacao-contas.html'), 'file', 'Prestação de contas');
+            }
         }
 
         let admin = '';
-        if (perfil === 'administrador') {
-            admin =
-                '<div class="side-label">Administração</div>' +
-                item('utilizadores', Apoia.appUrl('admin/utilizadores.html'), 'users', 'Utilizadores') +
-                item('relatorios', Apoia.appUrl('admin/relatorios.html'), 'target', 'Relatórios');
+        if (ehAdmin) {
+            admin = '<div class="side-label">Administração</div>';
+            if (temUtilizadores) {
+                admin += item('utilizadores', Apoia.appUrl('admin/utilizadores.html'), 'users', 'Utilizadores');
+            }
+            admin += item('perfis', Apoia.appUrl('admin/perfis.html'), 'shield', 'Perfis');
+            if (temRelatorios) {
+                admin += item('relatorios', Apoia.appUrl('admin/relatorios.html'), 'target', 'Relatórios');
+            }
         }
+
+        let conta = '';
+        if (!ehApoiador && temDoacoes) {
+            conta += item('doacoes', Apoia.appUrl('minhas-doacoes.html'), 'wallet', 'As minhas doações');
+        }
+        conta += item('perfil', Apoia.appUrl('perfil.html'), 'user', 'O meu perfil');
 
         return (
             '<aside class="sidebar">' +
@@ -1113,16 +1218,14 @@
                     '<span class="brand-mark">A</span>' +
                     '<span>Apoia<small>' + Apoia.esc(subtitulo) + '</small></span>' +
                 '</a>' +
-                '<div class="side-label">Principal</div>' +
-                principal +
-                item('explorar', Apoia.appUrl('explorar.html'), 'compass', 'Explorar campanhas') +
+                (principal ? '<div class="side-label">Principal</div>' + principal : '') +
                 criador +
                 '<div class="side-label">Conta</div>' +
-                item('perfil', Apoia.appUrl('perfil.html'), 'user', 'O meu perfil') +
+                conta +
                 admin +
                 '<div class="side-foot">' +
                     '<div class="side-user">' +
-                        '<span class="avatar' + (perfil === 'administrador' ? ' amber' : '') + '" data-avatar-utilizador>' + Apoia.esc(u.iniciais) + '</span>' +
+                        '<span class="avatar' + (ehAdmin ? ' amber' : '') + '" data-avatar-utilizador>' + Apoia.esc(u.iniciais) + '</span>' +
                         '<div><b data-nome-utilizador>' + Apoia.esc(u.nome) + '</b><span>' + Apoia.esc(Apoia.nomeEstado(perfil)) + '</span></div>' +
                     '</div>' +
                     '<a class="side-link" href="#" data-sair>' + Apoia.icone('logout') + ' Terminar sessão</a>' +
@@ -1197,6 +1300,13 @@
                     return null;
                 }
             }
+            const funcionalidadePagina = $('body').attr('data-funcionalidade');
+            if (funcionalidadePagina && !Apoia.temFuncionalidade(funcionalidadePagina)) {
+                const destino = Apoia.homePerfil(u.tipo);
+                const actual = window.location.href.split('#')[0];
+                Apoia.irPara(destino && destino !== actual ? destino : Apoia.appUrl('index.html'));
+                return null;
+            }
 
             await Apoia.carregarNotificacoes();
 
@@ -1214,6 +1324,7 @@
         }
 
         Apoia.actualizarInterfaceUtilizador();
+        Apoia.aplicarElementosPorPerfil();
         Apoia.consumirFlash();
         return sessao;
     };

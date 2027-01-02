@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfis — Apoia</title>
+<script>
+(function () {
+  try {
+    const tema = localStorage.getItem('apoia-tema');
+    if (tema === 'escuro' || (!tema && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.setAttribute('data-tema', 'escuro');
+      document.documentElement.setAttribute('data-bs-theme', 'dark');
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+<link rel="stylesheet" href="../assets/css/apoia.css?v=11">
+</head>
+<body data-layout="app" data-page="admin-perfis" data-perfil="administrador" data-activo="perfis" data-crumbs='Administração / <b>Perfis</b>'>
+
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Perfis e funcionalidades</h1>
+      <p>Crie novos perfis e associe funcionalidades a cada perfil.</p>
+    </div>
+    <button class="btn btn-primary" type="button" data-modal-open="#modal-novo-perfil">
+      <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Novo perfil
+    </button>
+  </div>
+
+  <div class="alert alert-info">
+    <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+    <div>
+      <b>Permissões por perfil</b>
+      As funcionalidades associadas aos perfis <b>Administrador</b>, <b>Criador</b> e <b>Apoiador</b> controlam, em tempo real, os menus, as páginas e as acções permitidas na plataforma. Por exemplo, activar «Contribuir para campanhas» no perfil Criador permite que criadores façam doações. A funcionalidade «Gerir perfis e funcionalidades» está sempre disponível ao administrador para evitar bloqueios de acesso.
+    </div>
+  </div>
+
+  <div class="grid grid-2 mt-24" id="lista-perfis">
+    <div class="span-all">
+      <div class="empty"><b>A carregar perfis…</b>Aguarde um momento.</div>
+    </div>
+  </div>
+</main>
+
+<div class="modal fade" id="modal-novo-perfil" tabindex="-1" aria-labelledby="modal-novo-perfil-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <form id="form-novo-perfil" novalidate>
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="modal-novo-perfil-titulo">Novo perfil</h3>
+            <p class="text-sm text-muted mb-0">Defina o nome e, se quiser, as funcionalidades iniciais.</p>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="perfil-nome">Nome do perfil <span class="req">*</span></label>
+            <input class="input" id="perfil-nome" name="nome" type="text" maxlength="80" placeholder="Ex.: Gestor de campanhas" required>
+          </div>
+          <div class="field mt-16">
+            <label for="perfil-descricao">Descrição</label>
+            <input class="input" id="perfil-descricao" name="descricao" type="text" maxlength="255" placeholder="Breve descrição do perfil (opcional)">
+          </div>
+          <div class="field mt-16">
+            <label>Funcionalidades iniciais</label>
+            <div class="checklist-auto" id="novo-perfil-funcionalidades"></div>
+            <div class="hint">Pode adicionar ou remover funcionalidades depois de criar o perfil.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Criar perfil</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modal-add-funcionalidade" tabindex="-1" aria-labelledby="modal-add-funcionalidade-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="form-add-funcionalidade" novalidate>
+        <input type="hidden" name="idPerfil" value="">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="modal-add-funcionalidade-titulo">Adicionar funcionalidade</h3>
+            <p class="text-sm text-muted mb-0">Perfil: <b id="add-funcionalidade-perfil">—</b></p>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="select-funcionalidade-existente">Funcionalidade existente</label>
+            <select class="select" id="select-funcionalidade-existente" name="idFuncionalidade">
+              <option value="">— Escolha uma funcionalidade —</option>
+            </select>
+            <div class="hint">Lista das funcionalidades do catálogo ainda não associadas a este perfil.</div>
+          </div>
+          <p class="text-sm text-muted text-center mt-16 mb-0">ou crie uma nova</p>
+          <div class="field mt-16">
+            <label for="funcionalidade-nome">Nova funcionalidade</label>
+            <input class="input" id="funcionalidade-nome" name="nomeFuncionalidade" type="text" maxlength="100" placeholder="Ex.: Gerir notificações">
+          </div>
+          <div class="field mt-16">
+            <label for="funcionalidade-descricao">Descrição da nova funcionalidade</label>
+            <input class="input" id="funcionalidade-descricao" name="descricaoFuncionalidade" type="text" maxlength="255" placeholder="Opcional">
+            <div class="hint">Se indicar uma nova funcionalidade, ela é criada (ou reutilizada se já existir) e associada ao perfil.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Adicionar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/jquery.min.js"></script>
+<script src="../assets/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/apoia.js?v=18"></script>
+<script src="../assets/js/admin.js?v=15"></script>
+</body>
+</html>

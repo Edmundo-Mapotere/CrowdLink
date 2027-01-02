@@ -17,6 +17,7 @@ class RelatorioApiController {
 
     public function resumo($dados) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_RELATORIOS);
         list($periodo, $desde) = $this->periodo($dados);
 
         $campanhasService = new CampanhaService();
@@ -97,8 +98,17 @@ class RelatorioApiController {
         ];
     }
 
+    private function celulaCsv($valor) {
+        $texto = (string) $valor;
+        if ($texto !== "" && in_array($texto[0], ["=", "+", "-", "@", "\t", "\r"], true)) {
+            return "'" . $texto;
+        }
+        return $texto;
+    }
+
     public function csv($dados) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_RELATORIOS);
         list($periodo, $desde) = $this->periodo($dados);
 
         $campanhasService = new CampanhaService();
@@ -125,7 +135,7 @@ class RelatorioApiController {
             $idCat = $campanhasService->idCategoria($campanha->getIdCampanha());
             $categoria = $idCat === null ? null : categoriaApi($idCat);
             $criador = criadorApi($campanha->getIdCriador());
-            fputcsv($saida, [
+            fputcsv($saida, array_map([$this, "celulaCsv"], [
                 $campanha->getTitulo(),
                 $categoria === null ? "" : $categoria["nome"],
                 $criador === null ? "" : $criador->getNome(),
@@ -133,7 +143,7 @@ class RelatorioApiController {
                 number_format($campanha->getValorArrecadado(), 2, ",", ""),
                 $nomesEstado[$campanha->getEstado()] ?? ucfirst($campanha->getEstado()),
                 $doacoesService->contarApoiadoresPorCampanha($campanha->getIdCampanha()),
-            ], ";");
+            ]), ";");
         }
         fclose($saida);
         exit;

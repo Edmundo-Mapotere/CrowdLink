@@ -16,23 +16,29 @@
 })();
 </script>
 <link rel="stylesheet" href="assets/css/bootstrap.min.css">
-<link rel="stylesheet" href="assets/css/apoia.css?v=9">
+<link rel="stylesheet" href="assets/css/apoia.css?v=11">
 </head>
-<body data-layout="app" data-page="recibo" data-activo="doacoes" data-crumbs='Área do apoiador / <b>Recibo</b>'>
+<body data-layout="app" data-page="recibo" data-activo="doacoes" data-crumbs='Conta / <b>Recibo</b>'>
 
 <main class="page page-estreita">
   <div class="page-head">
     <div>
       <h1>Recibo de doação</h1>
-      <p>Comprovativo interno da contribuição registada na plataforma.</p>
+      <p>Consulte, imprima ou guarde o comprovativo da sua contribuição.</p>
     </div>
-    <div class="flex gap-8">
-      <a class="btn btn-outline" href="minhas-doacoes.html">
-        <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar
-      </a>
-      <button class="btn btn-primary" type="button" id="btn-imprimir">
-        <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Imprimir
-      </button>
+    <div>
+      <div class="flex gap-8 flex-wrap">
+        <a class="btn btn-outline" href="minhas-doacoes.html">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Voltar
+        </a>
+        <button class="btn btn-outline" type="button" id="btn-email-recibo" data-bs-toggle="modal" data-bs-target="#modal-email-recibo">
+          <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg> Enviar por e-mail
+        </button>
+        <button class="btn btn-primary" type="button" id="btn-imprimir">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Imprimir / Guardar PDF
+        </button>
+      </div>
+      <p class="recibo-ajuda">Na janela de impressão, escolha «Guardar como PDF».</p>
     </div>
   </div>
 
@@ -48,12 +54,41 @@
     <p class="text-center"><a class="btn btn-primary" href="minhas-doacoes.html">Voltar às minhas doações</a></p>
   </div>
 
-  <div class="card card-pad oculto" id="recibo-conteudo"></div>
+  <div class="card recibo-doc oculto" id="recibo-conteudo"></div>
 </main>
+
+<div class="modal fade" id="modal-email-recibo" tabindex="-1" aria-labelledby="modal-email-recibo-titulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="form-email-recibo" novalidate>
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title" id="modal-email-recibo-titulo">Enviar recibo por e-mail</h3>
+            <p class="text-sm text-muted mb-0">O recibo será enviado para o endereço que indicar.</p>
+          </div>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="email-recibo-destino">E-mail de destino <span class="req">*</span></label>
+            <input class="input" id="email-recibo-destino" name="email" type="email" maxlength="255" autocomplete="email" placeholder="nome@exemplo.mz" required>
+            <div class="hint">Por omissão é usado o e-mail da sua conta. Pode indicar outro destinatário.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-bs-dismiss="modal">Cancelar</button>
+          <button class="btn btn-primary" type="submit" id="btn-enviar-recibo-email">
+            <svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg> Enviar recibo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
 <script src="assets/js/jquery.min.js"></script>
 <script src="assets/js/bootstrap.bundle.min.js"></script>
-<script src="assets/js/apoia.js?v=14"></script>
-<script src="assets/js/painel.js?v=18"></script>
+<script src="assets/js/apoia.js?v=18"></script>
+<script src="assets/js/painel.js?v=25"></script>
 </body>
 </html>

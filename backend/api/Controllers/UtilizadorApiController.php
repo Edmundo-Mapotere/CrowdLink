@@ -12,10 +12,11 @@ class UtilizadorApiController {
 
         $campanhas = 0;
         $doacoes = 0;
-        if ($u["tipo"] === "criador") {
+        if ($u["tipo"] === "criador" && utilizadorTemFuncionalidadeApi(PerfilService::FUNC_CAMPANHAS)) {
             $campanhas = count((new CampanhaService())->porCriador((int) $u["idPapel"]));
-        } elseif ($u["tipo"] === "apoiador") {
-            $doacoes = count((new DoacaoService())->listarPorApoiador((int) $u["idPapel"]));
+        }
+        if (utilizadorTemFuncionalidadeApi(PerfilService::FUNC_DOACOES_RECIBOS)) {
+            $doacoes = count((new DoacaoService())->listarPorApoiador((int) $u["id"]));
         }
 
         $notificacoesService = new NotificacaoService();
@@ -69,8 +70,8 @@ class UtilizadorApiController {
         if ($nova !== $confirma) {
             falha("A nova password e a confirmação não coincidem.", 422, ["passwordConfirma" => "Não coincide."]);
         }
-        if (strlen($nova) < 6) {
-            falha("A nova password deve ter pelo menos 6 caracteres.", 422, ["passwordNova" => "Mínimo de 6 caracteres."]);
+        if (strlen($nova) < 8) {
+            falha("A nova password deve ter pelo menos 8 caracteres.", 422, ["passwordNova" => "Mínimo de 8 caracteres."]);
         }
 
         try {
@@ -83,11 +84,17 @@ class UtilizadorApiController {
             falha("Não foi possível alterar a password.", 422);
         }
 
+        $conta = (new UtilizadorService())->buscarPorId((int) $u["id"]);
+        if ($conta !== null) {
+            actualizarSessaoApi($conta);
+        }
+
         return null;
     }
 
     public function listar($dados) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_UTILIZADORES);
         $u = utilizadorApi();
         $q = trim((string) valor($dados, "q", ""));
         $utilizadores = (new UtilizadorService())->listar($q === "" ? null : $q);
@@ -131,6 +138,7 @@ class UtilizadorApiController {
 
     private function alterarEstado($dados, $estado) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_UTILIZADORES);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         if ($id <= 0) {
@@ -150,6 +158,7 @@ class UtilizadorApiController {
 
     public function apagar($dados) {
         exigirTipoApi(["administrador"]);
+        exigirFuncionalidadeApi(PerfilService::FUNC_UTILIZADORES);
         $u = utilizadorApi();
         $id = inteiro($dados, "id", 0);
         if ($id <= 0) {

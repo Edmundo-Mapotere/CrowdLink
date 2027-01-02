@@ -16,9 +16,9 @@ trait ValidarDados {
         return filter_var(trim((string) $email), FILTER_VALIDATE_EMAIL) !== false;
     }
 
-    /* Password com pelo menos 6 caracteres */
+    /* Password com pelo menos 8 caracteres */
     protected function passwordValida($password) {
-        return is_string($password) && strlen($password) >= 6;
+        return is_string($password) && strlen($password) >= 8;
     }
 
     /* Número maior que zero */
@@ -31,10 +31,5 @@ trait ValidarDados {
         return is_string($data)
             && preg_match('/^\d{4}-\d{2}-\d{2}$/', $data) === 1
             && strtotime($data) !== false;
-    }
-
-    /* Valor dentro de uma lista de opções permitidas */
-    protected function opcao($valor, array $permitidas) {
-        return in_array($valor, $permitidas, true);
     }
 }

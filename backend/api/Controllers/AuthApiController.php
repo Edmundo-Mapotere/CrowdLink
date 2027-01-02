@@ -1,21 +1,11 @@
 <?php
 class AuthApiController {
     public function me() {
-        $u = utilizadorApi();
-        if ($u !== null) {
-            $conta = (new UtilizadorService())->buscarPorId((int) $u["id"]);
-            if ($conta === null) {
-                limparSessaoApi();
-                $u = null;
-            } else {
-                $_SESSION["utilizador"] = dadosSessaoApi($conta);
-                $u = $_SESSION["utilizador"];
-            }
-        }
-        return ["utilizador" => $u, "csrf" => csrfApi()];
+        return ["utilizador" => utilizadorApi(), "csrf" => csrfApi()];
     }
 
     public function entrar($dados) {
+        limitarApi("login", 20, 300);
         $email = trim((string) valor($dados, "email", ""));
         $password = (string) valor($dados, "password", "");
 
@@ -49,8 +39,8 @@ class AuthApiController {
         if (!in_array($tipo, ["criador", "apoiador"], true)) {
             falha("Escolha o tipo de conta.", 422, ["tipo" => "Escolha criador ou apoiador."]);
         }
-        if (strlen($password) < 6) {
-            falha("A password deve ter pelo menos 6 caracteres.", 422, ["password" => "Mínimo de 6 caracteres."]);
+        if (strlen($password) < 8) {
+            falha("A password deve ter pelo menos 8 caracteres.", 422, ["password" => "Mínimo de 8 caracteres."]);
         }
 
         try {
@@ -68,20 +58,17 @@ class AuthApiController {
     }
 
     public function recuperarPassword($dados) {
-        exigirPostApi();
+        limitarApi("recuperacao", 5, 900);
         $email = exigirEmail($dados, "email");
 
         try {
-            $resultado = (new UtilizadorService())->solicitarRecuperacaoPassword($email, urlBaseRecuperacao());
+            (new UtilizadorService())->solicitarRecuperacaoPassword($email, urlBaseRecuperacao());
         } catch (Throwable $ex) {
             error_log("Recuperação de password: " . $ex->getMessage());
-            $resultado = ["link" => null, "enviado" => false, "expiraEmMinutos" => null];
         }
 
         return [
-            "mensagem" => "Se existir uma conta activa com este e-mail, foi gerado um link para redefinir a password. Verifique a caixa de entrada.",
-            "linkRecuperacao" => $resultado["link"],
-            "expiraEmMinutos" => $resultado["expiraEmMinutos"],
+            "mensagem" => "Se existir uma conta activa com este e-mail, enviámos instruções para redefinir a password. Verifique a caixa de entrada e a pasta de spam.",
         ];
     }
 
@@ -91,7 +78,6 @@ class AuthApiController {
     }
 
     public function redefinirPassword($dados) {
-        exigirPostApi();
         $token = trim((string) valor($dados, "token", ""));
         $passwordNova = (string) valor($dados, "passwordNova", "");
         $passwordConfirma = (string) valor($dados, "passwordConfirma", "");
@@ -102,9 +88,9 @@ class AuthApiController {
                 "token" => "Link inválido ou expirado.",
             ]);
         }
-        if (strlen($passwordNova) < 6) {
-            falha("A nova password deve ter pelo menos 6 caracteres.", 422, [
-                "passwordNova" => "Mínimo de 6 caracteres.",
+        if (strlen($passwordNova) < 8) {
+            falha("A nova password deve ter pelo menos 8 caracteres.", 422, [
+                "passwordNova" => "Mínimo de 8 caracteres.",
             ]);
         }
         if ($passwordNova !== $passwordConfirma) {

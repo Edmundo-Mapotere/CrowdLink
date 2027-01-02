@@ -5,9 +5,6 @@ require_once __DIR__ . '/../model/Campanha.php';
 class CampanhaDAO {
     private $db;
 
-    /* Guarda a última mensagem de erro da base de dados (útil para diagnóstico). */
-    public $ultimoErro = null;
-
     public function __construct() {
         $database = new Database();
         $this->db = $database->getConnection();
@@ -32,7 +29,6 @@ class CampanhaDAO {
             ]);
             return (int) $this->db->lastInsertId();
         } catch (PDOException $e) {
-            $this->ultimoErro = $e->getMessage();
             return false;
         }
     }
@@ -64,7 +60,6 @@ class CampanhaDAO {
             $this->db->commit();
             return $id;
         } catch (PDOException $e) {
-            $this->ultimoErro = $e->getMessage();
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
@@ -161,7 +156,6 @@ class CampanhaDAO {
             $this->db->commit();
             return true;
         } catch (PDOException $e) {
-            $this->ultimoErro = $e->getMessage();
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
@@ -185,7 +179,6 @@ class CampanhaDAO {
             $this->db->commit();
             return true;
         } catch (PDOException $e) {
-            $this->ultimoErro = $e->getMessage();
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
@@ -222,7 +215,6 @@ class CampanhaDAO {
             $this->db->commit();
             return $linhas;
         } catch (PDOException $e) {
-            $this->ultimoErro = $e->getMessage();
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }

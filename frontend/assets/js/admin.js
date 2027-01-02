@@ -1,7 +1,7 @@
 /* =========================================================
    Apoia — Área de administração (HTML + Bootstrap 5 + jQuery)
    admin/pendentes.html, admin/publicadas.html, admin/validar.html,
-   admin/utilizadores.html, admin/relatorios.html
+   admin/utilizadores.html, admin/relatorios.html, admin/perfis.html
    ========================================================= */
 (function ($) {
     'use strict';
@@ -479,7 +479,7 @@
                                 '<span class="avatar lg">' + A.esc(criadorIniciais) + '</span>' +
                                 '<div>' +
                                     '<b>' + A.esc(criadorNome) + '</b>' +
-                                    '<div class="text-sm text-muted">' + A.esc(criadorEmail) + '</div>' +
+                                    (criadorEmail ? '<div class="text-sm text-muted">' + A.esc(criadorEmail) + '</div>' : '') +
                                 '</div>' +
                             '</div>' +
                             '<hr>' +
@@ -940,6 +940,273 @@
     }
 
     /* =========================================================
+       Perfis e funcionalidades (admin/perfis.html)
+       ========================================================= */
+
+    function iniciarPerfis() {
+        const $lista = $('#lista-perfis');
+        const $formNovo = $('#form-novo-perfil');
+        const $formAdd = $('#form-add-funcionalidade');
+        const $checkboxes = $('#novo-perfil-funcionalidades');
+        const $selectFunc = $('#select-funcionalidade-existente');
+        const estado = { perfis: [], funcionalidades: [] };
+
+        function pluralFuncionalidades(n) {
+            return n === 1 ? '1 funcionalidade' : n + ' funcionalidades';
+        }
+
+        function render() {
+            if (estado.perfis.length === 0) {
+                $lista.html(
+                    '<div class="span-all">' +
+                        vazio('Sem perfis', 'Crie o primeiro perfil através do botão «Novo perfil».') +
+                    '</div>'
+                );
+                return;
+            }
+
+            $lista.html(estado.perfis.map(function (p) {
+                const id = Number(p.id);
+                const funcs = p.funcionalidades || [];
+                const linhas = funcs.length
+                    ? funcs.map(function (f) {
+                        const idF = Number(f.id);
+                        return (
+                            '<div class="flex-between gap-12 list-row">' +
+                                '<div>' +
+                                    '<b>' + A.esc(f.nome) + '</b>' +
+                                    (f.descricao ? '<div class="text-xs text-muted">' + A.esc(f.descricao) + '</div>' : '') +
+                                '</div>' +
+                                '<button class="btn btn-sm btn-outline" type="button" data-acao="remover"' +
+                                    ' data-id-perfil="' + id + '"' +
+                                    ' data-id-funcionalidade="' + idF + '"' +
+                                    ' data-nome-perfil="' + A.esc(p.nome) + '"' +
+                                    ' data-nome-funcionalidade="' + A.esc(f.nome) + '"' +
+                                    ' title="Remover funcionalidade" aria-label="Remover funcionalidade">' +
+                                    A.icone('x') +
+                                '</button>' +
+                            '</div>'
+                        );
+                    }).join('')
+                    : '<p class="text-sm text-muted mb-0">Sem funcionalidades associadas.</p>';
+
+                return (
+                    '<div class="card">' +
+                        '<div class="card-head">' +
+                            '<div>' +
+                                '<h3>' + A.esc(p.nome) + '</h3>' +
+                                (p.descricao ? '<p class="text-sm text-muted mb-0">' + A.esc(p.descricao) + '</p>' : '') +
+                            '</div>' +
+                            '<span class="badge badge-primary">' + pluralFuncionalidades(funcs.length) + '</span>' +
+                        '</div>' +
+                        '<div class="card-body">' + linhas + '</div>' +
+                        '<div class="card-head" style="border-bottom:0;border-top:1px solid var(--line)">' +
+                            '<button class="btn btn-sm btn-outline" type="button" data-acao="adicionar"' +
+                                ' data-id-perfil="' + id + '" data-nome-perfil="' + A.esc(p.nome) + '">' +
+                                A.icone('plus') + ' Adicionar funcionalidade' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>'
+                );
+            }).join(''));
+        }
+
+        function aplicarDados(d) {
+            if (d && d.perfis) {
+                estado.perfis = d.perfis || [];
+                estado.funcionalidades = d.funcionalidades || [];
+                render();
+                return;
+            }
+            carregar();
+        }
+
+        function preencherCheckboxes() {
+            if (estado.funcionalidades.length === 0) {
+                $checkboxes.html('<p class="text-sm text-muted mb-0">Ainda não há funcionalidades no catálogo.</p>');
+                return;
+            }
+            $checkboxes.html(estado.funcionalidades.map(function (f) {
+                return (
+                    '<label class="check">' +
+                        '<input type="checkbox" name="funcionalidades" value="' + Number(f.id) + '">' +
+                        '<span>' +
+                            '<b>' + A.esc(f.nome) + '</b>' +
+                            (f.descricao ? '<span class="text-xs text-muted" style="display:block">' + A.esc(f.descricao) + '</span>' : '') +
+                        '</span>' +
+                    '</label>'
+                );
+            }).join(''));
+        }
+
+        function carregar() {
+            $lista.html(
+                '<div class="span-all">' +
+                    vazio('A carregar perfis…', 'Aguarde um momento.') +
+                '</div>'
+            );
+            return A.get('perfil', 'listar').then(aplicarDados).catch(function (erro) {
+                const mensagem = (erro && erro.mensagem) || 'Não foi possível carregar os perfis.';
+                $lista.html('<div class="span-all">' + vazio('Não foi possível carregar os perfis', mensagem) + '</div>');
+                A.toast(mensagem, 'error');
+            });
+        }
+
+        $('#modal-novo-perfil').on('show.bs.modal', function () {
+            if ($formNovo[0] && $formNovo[0].reset) $formNovo[0].reset();
+            A.limparErros($formNovo);
+            preencherCheckboxes();
+        });
+
+        $formNovo.on('submit', function (e) {
+            e.preventDefault();
+            const erros = A.validar($formNovo, [
+                {
+                    campo: 'nome',
+                    obrigatorio: true,
+                    maxLen: 80,
+                    msgObrigatorio: 'Indique o nome do perfil.',
+                    msg: 'Use no máximo 80 caracteres.'
+                },
+                {
+                    campo: 'descricao',
+                    maxLen: 255,
+                    msg: 'Use no máximo 255 caracteres.'
+                }
+            ]);
+            if (A.temErros(erros)) {
+                A.mostrarErros($formNovo, erros);
+                return;
+            }
+            A.limparErros($formNovo);
+
+            const funcionalidades = $formNovo.find('input[name="funcionalidades"]:checked').map(function () {
+                return Number(this.value);
+            }).get();
+            const $btn = $formNovo.find('button[type="submit"]');
+            A.botaoOcupado($btn, true, 'A criar…');
+            A.post('perfil', 'criar', {
+                nome: $.trim(String($formNovo.find('[name="nome"]').val() || '')),
+                descricao: $.trim(String($formNovo.find('[name="descricao"]').val() || '')),
+                funcionalidades: funcionalidades
+            }).then(function (d) {
+                A.botaoOcupado($btn, false);
+                A.fecharModal('#modal-novo-perfil');
+                aplicarDados(d);
+                A.toast('Perfil criado com sucesso.', 'success');
+            }).catch(function (erro) {
+                A.botaoOcupado($btn, false);
+                A.mostrarErroApi($formNovo, erro);
+            });
+        });
+
+        $lista.on('click', '[data-acao="adicionar"]', function () {
+            const idPerfil = Number($(this).data('id-perfil'));
+            const perfil = estado.perfis.filter(function (p) { return Number(p.id) === idPerfil; })[0];
+            if (!perfil) return;
+
+            if ($formAdd[0] && $formAdd[0].reset) $formAdd[0].reset();
+            A.limparErros($formAdd);
+            $formAdd.find('[name="idPerfil"]').val(idPerfil);
+            $('#add-funcionalidade-perfil').text(perfil.nome);
+
+            const associadas = {};
+            (perfil.funcionalidades || []).forEach(function (f) {
+                associadas[Number(f.id)] = true;
+            });
+            const opcoes = estado.funcionalidades.filter(function (f) {
+                return !associadas[Number(f.id)];
+            });
+            $selectFunc.html(
+                '<option value="">— Escolha uma funcionalidade —</option>' +
+                opcoes.map(function (f) {
+                    return '<option value="' + Number(f.id) + '">' + A.esc(f.nome) + '</option>';
+                }).join('')
+            );
+            $selectFunc.prop('disabled', opcoes.length === 0);
+            A.abrirModal('#modal-add-funcionalidade');
+        });
+
+        $formAdd.on('change', '[name="idFuncionalidade"]', function () {
+            if ($(this).val()) $formAdd.find('[name="nomeFuncionalidade"]').val('');
+        });
+
+        $formAdd.on('input', '[name="nomeFuncionalidade"]', function () {
+            if ($.trim(String($(this).val() || ''))) $formAdd.find('[name="idFuncionalidade"]').val('');
+        });
+
+        $formAdd.on('submit', function (e) {
+            e.preventDefault();
+            const idPerfil = Number($formAdd.find('[name="idPerfil"]').val() || 0) || 0;
+            const idFunc = Number($formAdd.find('[name="idFuncionalidade"]').val() || 0) || 0;
+            const nomeNova = $.trim(String($formAdd.find('[name="nomeFuncionalidade"]').val() || ''));
+            const descNova = $.trim(String($formAdd.find('[name="descricaoFuncionalidade"]').val() || ''));
+
+            const erros = {};
+            if (!idFunc && !nomeNova) {
+                erros.idFuncionalidade = 'Escolha uma funcionalidade existente ou indique o nome de uma nova.';
+            }
+            if (nomeNova.length > 100) {
+                erros.nomeFuncionalidade = 'Use no máximo 100 caracteres.';
+            }
+            if (descNova.length > 255) {
+                erros.descricaoFuncionalidade = 'Use no máximo 255 caracteres.';
+            }
+            if (A.temErros(erros)) {
+                A.mostrarErros($formAdd, erros);
+                return;
+            }
+            A.limparErros($formAdd);
+
+            const $btn = $formAdd.find('button[type="submit"]');
+            A.botaoOcupado($btn, true, 'A adicionar…');
+            A.post('perfil', 'adicionarFuncionalidade', {
+                idPerfil: idPerfil,
+                idFuncionalidade: idFunc,
+                nomeFuncionalidade: nomeNova,
+                descricaoFuncionalidade: descNova
+            }).then(function (d) {
+                A.botaoOcupado($btn, false);
+                A.fecharModal('#modal-add-funcionalidade');
+                aplicarDados(d);
+                A.toast('Funcionalidade adicionada ao perfil.', 'success');
+            }).catch(function (erro) {
+                A.botaoOcupado($btn, false);
+                A.mostrarErroApi($formAdd, erro);
+            });
+        });
+
+        $lista.on('click', '[data-acao="remover"]', function () {
+            const $btn = $(this);
+            const idPerfil = Number($btn.attr('data-id-perfil'));
+            const idFuncionalidade = Number($btn.attr('data-id-funcionalidade'));
+            const nomePerfil = $btn.attr('data-nome-perfil') || '';
+            const nomeFuncionalidade = $btn.attr('data-nome-funcionalidade') || '';
+
+            A.confirmar(
+                'Remover «' + nomeFuncionalidade + '» do perfil ' + nomePerfil + '?',
+                'Remover funcionalidade',
+                'Remover'
+            ).then(function (confirmado) {
+                if (!confirmado) return;
+                $btn.prop('disabled', true);
+                A.post('perfil', 'removerFuncionalidade', {
+                    idPerfil: idPerfil,
+                    idFuncionalidade: idFuncionalidade
+                }).then(function (d) {
+                    aplicarDados(d);
+                    A.toast('Funcionalidade removida do perfil.', 'success');
+                }).catch(function (erro) {
+                    $btn.prop('disabled', false);
+                    A.toast((erro && erro.mensagem) || 'Não foi possível remover a funcionalidade.', 'error');
+                });
+            });
+        });
+
+        carregar();
+    }
+
+    /* =========================================================
        Arranque
        ========================================================= */
 
@@ -953,6 +1220,7 @@
             else if (pagina === 'admin-validar') iniciarValidar();
             else if (pagina === 'admin-utilizadores') iniciarUtilizadores();
             else if (pagina === 'admin-relatorios') iniciarRelatorios();
+            else if (pagina === 'admin-perfis') iniciarPerfis();
         });
     });
 })(jQuery);

@@ -13,7 +13,24 @@ $funcao = (string) ($_GET["funcao"] ?? "");
 $metodo = $_SERVER["REQUEST_METHOD"] ?? "GET";
 
 try {
-    if ($metodo === "POST") {
+    $rotasPost = [
+        "auth" => ["entrar", "registo", "recuperarPassword", "redefinirPassword", "sair"],
+        "campanha" => ["criar", "editar", "encerrar", "aprovar", "rejeitar", "suspender"],
+        "doacao" => ["criar", "emailRecibo"],
+        "pagamento" => ["webhook"],
+        "prestacao" => ["criar", "apagar"],
+        "utilizador" => ["actualizarPerfil", "alterarPassword", "bloquear", "activar", "apagar"],
+        "notificacao" => ["marcarLida", "marcarTodas"],
+        "perfil" => ["criar", "adicionarFuncionalidade", "removerFuncionalidade"],
+    ];
+    $exigePost = isset($rotasPost[$object]) && in_array($funcao, $rotasPost[$object], true);
+    if ($exigePost && $metodo !== "POST") {
+        header("Allow: POST");
+        falha("Método não permitido. Use POST para esta acção.", 405);
+    }
+
+    $rotaWebhook = $object === "pagamento" && $funcao === "webhook";
+    if ($metodo === "POST" && !$rotaWebhook) {
         exigirCsrfApi();
     }
 
@@ -77,9 +94,19 @@ try {
             $c = new DoacaoApiController();
             switch ($funcao) {
                 case "criar": $resultado = $c->criar($dados); break;
+                case "estadoPagamento": $resultado = $c->estadoPagamento($dados); break;
                 case "minhas": $resultado = $c->minhas(); break;
                 case "recibo": $resultado = $c->recibo($dados); break;
+                case "emailRecibo": $resultado = $c->emailRecibo($dados); break;
                 default: falha("Acção de doação não encontrada.", 404);
+            }
+            break;
+
+        case "pagamento":
+            $c = new PagamentoApiController();
+            switch ($funcao) {
+                case "webhook": $resultado = $c->webhook(); break;
+                default: falha("Acção de pagamento não encontrada.", 404);
             }
             break;
 
@@ -123,6 +150,17 @@ try {
                 $resultado = $c->listar($dados);
             } else {
                 falha("Acção de anexo não encontrada.", 404);
+            }
+            break;
+
+        case "perfil":
+            $c = new PerfilApiController();
+            switch ($funcao) {
+                case "listar": $resultado = $c->listar(); break;
+                case "criar": $resultado = $c->criar($dados); break;
+                case "adicionarFuncionalidade": $resultado = $c->adicionarFuncionalidade($dados); break;
+                case "removerFuncionalidade": $resultado = $c->removerFuncionalidade($dados); break;
+                default: falha("Acção de perfil não encontrada.", 404);
             }
             break;
 
